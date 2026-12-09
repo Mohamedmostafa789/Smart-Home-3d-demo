@@ -3,23 +3,21 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Smart Home 3D Live Simulation — ESP32-C3, SSR, Defiter &amp; Home Assistant</title>
+<title>Smart Home 3D Realistic Simulation — ESP32-C3, SSR, Defiter &amp; Home Assistant</title>
 <style>
   :root {
-    --bg: #050811;
-    --panel: rgba(11, 16, 29, 0.88);
-    --card: rgba(20, 30, 52, 0.80);
+    --bg: #04070f;
+    --panel: rgba(10, 15, 28, 0.86);
+    --card: rgba(20, 30, 52, 0.78);
     --card-hover: rgba(30, 44, 74, 0.94);
-    --border: rgba(125, 168, 255, 0.20);
-    --text: #f1f5ff;
+    --border: rgba(130, 175, 255, 0.20);
+    --text: #f3f6ff;
     --muted: #8ea3c9;
     --accent: #38bdf8;
     --warm: #fbbf24;
     --green: #22c55e;
     --red: #ef4444;
     --alexa: #00d2ff;
-    --purple: #a855f7;
-    --orange: #fb923c;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -29,98 +27,82 @@
     user-select: none;
   }
 
-  /* 3D Viewport */
   #viewport {
     position: fixed; inset: 0;
-    background: radial-gradient(circle at 46% 38%, #131e36 0%, #060a14 74%);
+    background: radial-gradient(circle at 46% 36%, #142038 0%, #050912 76%);
   }
-  #glCanvas, #hudCanvas {
-    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-  }
+  #glCanvas, #hudCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #hudCanvas { pointer-events: none; }
 
   /* Top Bar */
   #topbar {
     position: fixed; top: 12px; left: 12px; right: 12px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 7px;
     z-index: 20; pointer-events: none; flex-wrap: wrap;
   }
-  .bar-group {
-    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
-    pointer-events: auto;
-  }
+  .bar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
   .glass {
     background: var(--panel);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--border);
     border-radius: 14px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.55);
   }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 7px 13px; }
+  .brand { display: flex; align-items: center; gap: 9px; padding: 6px 12px; }
   .brand-logo {
-    width: 34px; height: 34px; border-radius: 10px;
+    width: 32px; height: 32px; border-radius: 9px;
     background: linear-gradient(135deg, #0ea5e9, #6366f1);
     display: flex; align-items: center; justify-content: center;
-    font-size: 16px; font-weight: 800; color: #fff;
+    font-size: 15px; font-weight: 800; color: #fff;
     box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
   }
-  .brand-title { font-size: 13.5px; font-weight: 700; letter-spacing: 0.2px; }
-  .brand-sub { font-size: 10.5px; color: var(--muted); }
+  .brand-title { font-size: 13px; font-weight: 700; }
+  .brand-sub { font-size: 10px; color: var(--muted); }
 
   .pill-btn {
-    background: var(--panel);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 7px 11px; border-radius: 11px;
-    font-size: 11.5px; font-weight: 600;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); color: var(--text);
+    padding: 7px 10px; border-radius: 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
     transition: all 0.16s ease;
   }
   .pill-btn:hover { background: var(--card-hover); border-color: rgba(56,189,248,0.55); transform: translateY(-1px); }
   .pill-btn.active { background: rgba(56,189,248,0.22); border-color: var(--accent); color: #fff; }
-  .pill-btn.warn { background: rgba(239,68,68,0.20); border-color: rgba(239,68,68,0.6); color: #fecaca; }
+  .pill-btn.warn { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.65); color: #fecaca; }
   .pill-btn.demo-btn {
     background: linear-gradient(135deg, #f59e0b, #ea580c);
     border-color: rgba(255,215,100,0.55); color: #fff;
     box-shadow: 0 0 22px rgba(245, 158, 11, 0.35);
   }
-  .pill-btn.demo-btn.running {
-    background: linear-gradient(135deg, #ef4444, #dc2626);
-    box-shadow: 0 0 22px rgba(239, 68, 68, 0.4);
-  }
-  .status-dot {
-    width: 8px; height: 8px; border-radius: 50%; display: inline-block;
-    background: var(--green); box-shadow: 0 0 8px var(--green);
-  }
+  .pill-btn.demo-btn.running { background: linear-gradient(135deg, #ef4444, #dc2626); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--green); box-shadow: 0 0 8px var(--green); }
   .status-dot.off { background: var(--red); box-shadow: 0 0 8px var(--red); }
 
   /* Left Panel */
   #leftPanel {
-    position: fixed; left: 12px; top: 70px; width: 218px;
-    display: flex; flex-direction: column; gap: 9px;
-    z-index: 15; max-height: calc(100vh - 142px); overflow-y: auto;
+    position: fixed; left: 12px; top: 68px; width: 214px;
+    display: flex; flex-direction: column; gap: 8px;
+    z-index: 15; max-height: calc(100vh - 138px); overflow-y: auto;
   }
-  .side-card { padding: 11px; }
+  .side-card { padding: 10px; }
   .section-label {
-    font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px;
-    color: var(--muted); font-weight: 700; margin-bottom: 7px;
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.9px;
+    color: var(--muted); font-weight: 700; margin-bottom: 6px;
     display: flex; align-items: center; justify-content: space-between;
   }
   .cam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .mini-btn {
-    background: var(--card); border: 1px solid var(--border);
-    color: var(--text); border-radius: 9px; padding: 6px 6px;
-    font-size: 11px; font-weight: 600; cursor: pointer;
-    text-align: center; transition: all 0.15s ease;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 6px 5px; font-size: 10.5px; font-weight: 600;
+    cursor: pointer; text-align: center; transition: all 0.14s ease;
   }
   .mini-btn:hover { background: var(--card-hover); border-color: rgba(56,189,248,0.45); }
   .mini-btn.active { background: rgba(56,189,248,0.22); border-color: var(--accent); color: #fff; }
 
   .stat-row {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 4.5px 0; font-size: 11.5px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 4px 0; font-size: 11px; border-bottom: 1px solid rgba(255,255,255,0.06);
   }
   .stat-row:last-child { border-bottom: none; }
   .stat-val { font-weight: 700; color: var(--accent); }
@@ -131,16 +113,15 @@
   .scene-list { display: flex; flex-direction: column; gap: 5px; }
   .scene-btn {
     display: flex; align-items: center; justify-content: space-between;
-    background: var(--card); border: 1px solid var(--border);
-    color: var(--text); border-radius: 9px; padding: 7px 9px;
-    font-size: 11.5px; font-weight: 600; cursor: pointer;
-    transition: all 0.15s ease;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    border-radius: 9px; padding: 6.5px 9px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease;
   }
   .scene-btn:hover { background: var(--card-hover); border-color: var(--warm); }
 
-  /* Right Interactive Panel */
+  /* Right Panel */
   #rightPanel {
-    position: fixed; right: 12px; top: 70px; bottom: 68px; width: 382px;
+    position: fixed; right: 12px; top: 68px; bottom: 66px; width: 380px;
     display: flex; flex-direction: column; z-index: 16; overflow: hidden;
   }
   .device-tabs {
@@ -148,44 +129,33 @@
     gap: 4px; padding: 8px 8px 7px; border-bottom: 1px solid var(--border);
   }
   .dev-tab {
-    background: rgba(255,255,255,0.04); border: 1px solid transparent;
-    color: var(--muted); border-radius: 9px; padding: 7px 2px;
-    font-size: 10px; font-weight: 700; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    transition: all 0.15s ease;
+    background: rgba(255,255,255,0.04); border: 1px solid transparent; color: var(--muted);
+    border-radius: 9px; padding: 6px 2px; font-size: 10px; font-weight: 700;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    transition: all 0.14s ease;
   }
   .dev-tab:hover { color: var(--text); background: rgba(255,255,255,0.08); }
   .dev-tab.active {
     background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(99,102,241,0.24));
     border-color: var(--accent); color: #fff;
   }
-  .dev-tab .ico { font-size: 15px; }
-
-  .device-body {
-    flex: 1; overflow-y: auto; padding: 10px;
-    display: flex; flex-direction: column; gap: 9px;
-  }
+  .dev-tab .ico { font-size: 14px; }
+  .device-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 9px; }
   .device-body::-webkit-scrollbar, #leftPanel::-webkit-scrollbar { width: 5px; }
-  .device-body::-webkit-scrollbar-thumb, #leftPanel::-webkit-scrollbar-thumb {
-    background: rgba(148,163,184,0.3); border-radius: 10px;
-  }
+  .device-body::-webkit-scrollbar-thumb, #leftPanel::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 10px; }
 
-  /* Phone / Tablet / TV / Alexa / Hardware Cards */
   .phone-frame {
-    border: 2px solid rgba(148, 163, 184, 0.35);
-    border-radius: 20px; background: #090e1c;
-    padding: 10px; display: flex; flex-direction: column; gap: 9px;
+    border: 2px solid rgba(148, 163, 184, 0.35); border-radius: 20px; background: #090e1c;
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
     box-shadow: inset 0 0 24px rgba(0,0,0,0.65);
   }
-  .phone-notch { width: 68px; height: 11px; background: #1e293b; border-radius: 99px; margin: 0 auto 2px; }
+  .phone-notch { width: 66px; height: 10px; background: #1e293b; border-radius: 99px; margin: 0 auto 2px; }
   .phone-status { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); padding: 0 3px; }
   .room-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .room-pill {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-    color: var(--muted); border-radius: 9px; padding: 5px 3px;
-    cursor: pointer; font-size: 10px; font-weight: 600;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    transition: all 0.14s ease; position: relative;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: var(--muted);
+    border-radius: 9px; padding: 5px 3px; cursor: pointer; font-size: 10px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative;
   }
   .room-pill:hover { background: rgba(255,255,255,0.09); color: #fff; }
   .room-pill.active { background: rgba(56,189,248,0.22); border-color: var(--accent); color: #fff; }
@@ -193,20 +163,17 @@
   .room-pill .r-badge { position: absolute; top: 2px; right: 4px; font-size: 9px; font-weight: 800; color: var(--warm); }
 
   .room-banner {
-    border-radius: 11px; padding: 10px 11px;
+    border-radius: 11px; padding: 9px 11px;
     background: linear-gradient(135deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96));
-    border: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
   }
-  .room-banner-title { font-size: 13.5px; font-weight: 700; }
-  .room-banner-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .room-banner-title { font-size: 13px; font-weight: 700; }
+  .room-banner-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
   .tri-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .tri-btn {
-    border-radius: 10px; padding: 7px 5px; font-size: 11px; font-weight: 700;
-    cursor: pointer; border: 1px solid var(--border);
-    background: rgba(255,255,255,0.05); color: var(--text);
+    border-radius: 9px; padding: 7px 4px; font-size: 10.5px; font-weight: 700;
+    cursor: pointer; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text);
     display: flex; flex-direction: column; align-items: center; gap: 2px;
-    transition: all 0.14s ease;
   }
   .tri-btn.on:hover { background: rgba(34,197,94,0.22); border-color: var(--green); }
   .tri-btn.off:hover { background: rgba(239,68,68,0.22); border-color: var(--red); }
@@ -216,8 +183,7 @@
   .relay-tile {
     background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
     border-radius: 10px; padding: 7px 8px; cursor: pointer;
-    display: flex; align-items: center; gap: 7px;
-    transition: all 0.15s ease; text-align: left; color: var(--text);
+    display: flex; align-items: center; gap: 7px; text-align: left; color: var(--text);
   }
   .relay-tile:hover { background: rgba(255,255,255,0.09); }
   .relay-tile.is-on { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.55); }
@@ -226,150 +192,101 @@
     background: rgba(148,163,184,0.16); color: #94a3b8;
     display: flex; align-items: center; justify-content: center; font-size: 12px;
   }
-  .relay-tile.is-on .relay-bulb {
-    background: rgba(251,191,36,0.28); color: #fde047;
-    box-shadow: 0 0 12px rgba(251,191,36,0.45);
-  }
-  .relay-name { font-size: 11px; font-weight: 600; line-height: 1.15; }
+  .relay-tile.is-on .relay-bulb { background: rgba(251,191,36,0.28); color: #fde047; box-shadow: 0 0 12px rgba(251,191,36,0.45); }
+  .relay-name { font-size: 10.5px; font-weight: 600; line-height: 1.15; }
   .relay-state { font-size: 9.5px; color: var(--muted); }
   .relay-tile.is-on .relay-state { color: #fde047; }
 
-  /* Tablet / TV / Alexa */
   .tablet-frame, .tv-frame, .hw-frame {
     border: 2px solid #2b3b57; border-radius: 14px; background: #070d1a;
     padding: 10px; display: flex; flex-direction: column; gap: 8px;
   }
   .tablet-room-card {
     background: rgba(255,255,255,0.04); border: 1px solid var(--border);
-    border-radius: 10px; padding: 7px 9px;
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    border-radius: 10px; padding: 7px 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
   .tablet-room-card.lit { border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.08); }
   .tablet-actions { display: flex; gap: 4px; }
   .xs-btn {
-    border: 1px solid var(--border); background: rgba(255,255,255,0.06);
-    color: var(--text); border-radius: 7px; padding: 4px 7px;
-    font-size: 10px; font-weight: 700; cursor: pointer; transition: all 0.14s ease;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
+    border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
   }
   .xs-btn:hover { border-color: var(--accent); background: rgba(56,189,248,0.22); }
   .xs-btn.warn-btn { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.16); color: #fecaca; }
   .xs-btn.ok-btn { border-color: rgba(34,197,94,0.55); background: rgba(34,197,94,0.16); color: #bbf7d0; }
 
-  .cam-box {
-    position: relative; border-radius: 10px; overflow: hidden;
-    border: 1px solid rgba(56,189,248,0.32); background: #06101f; height: 112px;
-  }
+  .cam-box { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid rgba(56,189,248,0.32); background: #06101f; height: 112px; }
   .cam-canvas { width: 100%; height: 100%; display: block; }
-  .cam-overlay {
-    position: absolute; top: 6px; left: 8px; right: 8px;
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 10px; font-weight: 700; text-shadow: 0 1px 4px #000;
-  }
+  .cam-overlay { position: absolute; top: 6px; left: 8px; right: 8px; display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; text-shadow: 0 1px 4px #000; }
   .rec-badge { color: #ef4444; }
 
   .alexa-ring-wrap {
-    display: flex; flex-direction: column; align-items: center; gap: 7px;
-    padding: 12px 10px; border-radius: 13px;
+    display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 10px; border-radius: 13px;
     background: radial-gradient(circle at 50% 40%, rgba(0,210,255,0.18), rgba(7,11,20,0.92));
     border: 1px solid rgba(0,210,255,0.35);
   }
   .alexa-orb {
-    width: 58px; height: 58px; border-radius: 50%;
+    width: 56px; height: 56px; border-radius: 50%;
     background: radial-gradient(circle, #0b1628 52%, #00d2ff 68%, #2563eb 100%);
-    box-shadow: 0 0 22px rgba(0, 210, 255, 0.55);
-    display: flex; align-items: center; justify-content: center; font-size: 22px;
+    box-shadow: 0 0 22px rgba(0, 210, 255, 0.55); display: flex; align-items: center; justify-content: center; font-size: 22px;
   }
   .alexa-orb.speaking { animation: alexaPulse 0.7s infinite alternate; }
-  @keyframes alexaPulse {
-    from { transform: scale(1); box-shadow: 0 0 20px rgba(0,210,255,0.55); }
-    to { transform: scale(1.12); box-shadow: 0 0 38px rgba(0,210,255,0.95); }
-  }
-  .alexa-reply { font-size: 11.5px; text-align: center; color: #bae6fd; min-height: 28px; line-height: 1.35; }
+  @keyframes alexaPulse { from { transform: scale(1); } to { transform: scale(1.12); box-shadow: 0 0 38px rgba(0,210,255,0.95); } }
+  .alexa-reply { font-size: 11px; text-align: center; color: #bae6fd; min-height: 28px; line-height: 1.35; }
   .voice-cmd {
-    width: 100%; text-align: left;
-    background: rgba(0,210,255,0.08); border: 1px solid rgba(0,210,255,0.28);
-    color: #e0f2fe; border-radius: 9px; padding: 8px 10px;
-    font-size: 11.5px; font-weight: 600; cursor: pointer;
-    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; text-align: left; background: rgba(0,210,255,0.08); border: 1px solid rgba(0,210,255,0.28);
+    color: #e0f2fe; border-radius: 9px; padding: 8px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
   }
   .voice-cmd:hover { background: rgba(0,210,255,0.2); border-color: var(--alexa); }
   .voice-cmd.disabled { opacity: 0.45; }
 
-  /* ESP32-C3 Mini + SSR + Defiter Wall Switch Hardware Panel */
-  .circuit-wrap {
-    border-radius: 12px; overflow: hidden;
-    border: 1px solid rgba(251, 146, 60, 0.42);
-    background: #060b16;
-  }
+  .circuit-wrap { border-radius: 12px; overflow: hidden; border: 1px solid rgba(251,146,60,0.45); background: #060b16; }
   #circuitCanvas { width: 100%; height: 192px; display: block; cursor: pointer; }
   .hw-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .hw-action-btn {
-    border-radius: 10px; padding: 8px 9px; font-size: 11px; font-weight: 700;
-    cursor: pointer; border: 1px solid var(--border);
-    background: rgba(255,255,255,0.05); color: var(--text);
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    transition: all 0.15s ease;
+    border-radius: 10px; padding: 8px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 5px;
   }
   .hw-action-btn.manual { border-color: rgba(251,191,36,0.55); background: rgba(251,191,36,0.14); color: #fef08a; }
   .hw-action-btn.manual:hover { background: rgba(251,191,36,0.26); }
   .hw-action-btn.esp { border-color: rgba(56,189,248,0.55); background: rgba(56,189,248,0.14); color: #bae6fd; }
   .hw-action-btn.esp:hover { background: rgba(56,189,248,0.26); }
 
-  .esp-node-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .esp-node-grid, .wall-switch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .esp-node {
     background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56,189,248,0.22);
-    border-radius: 9px; padding: 6px 8px;
+    border-radius: 9px; padding: 6px 8px; cursor: pointer; transition: all 0.14s ease;
   }
+  .esp-node:hover { border-color: rgba(251,146,60,0.6); }
   .esp-node-head { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; margin-bottom: 4px; }
   .ssr-leds { display: flex; gap: 3px; flex-wrap: wrap; }
-  .ssr-led {
-    width: 9px; height: 9px; border-radius: 2px;
-    background: rgba(148,163,184,0.22); border: 1px solid rgba(255,255,255,0.12);
-  }
+  .ssr-led { width: 9px; height: 9px; border-radius: 2px; background: rgba(148,163,184,0.22); border: 1px solid rgba(255,255,255,0.12); }
   .ssr-led.on { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; border-color: #fef08a; }
 
-  .wall-switch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .wall-sw-btn {
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 9px; padding: 6px 8px; cursor: pointer;
-    display: flex; align-items: center; justify-content: space-between; color: var(--text);
-    font-size: 10.5px; font-weight: 600;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 9px;
+    padding: 6px 8px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    color: var(--text); font-size: 10.5px; font-weight: 600;
   }
   .wall-sw-btn:hover { border-color: var(--warm); background: rgba(251,191,36,0.12); }
-  .rocker {
-    width: 24px; height: 14px; border-radius: 4px; background: #1e293b;
-    border: 1px solid #475569; position: relative; flex-shrink: 0;
-  }
-  .rocker::after {
-    content: ''; position: absolute; top: 1px; left: 2px;
-    width: 9px; height: 10px; border-radius: 2px; background: #94a3b8;
-    transition: all 0.15s ease;
-  }
+  .rocker { width: 24px; height: 14px; border-radius: 4px; background: #1e293b; border: 1px solid #475569; position: relative; flex-shrink: 0; }
+  .rocker::after { content: ''; position: absolute; top: 1px; left: 2px; width: 9px; height: 10px; border-radius: 2px; background: #94a3b8; transition: all 0.15s ease; }
   .rocker.flipped::after { left: 11px; background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
 
-  /* Bottom Bar */
   #bottomBar {
     position: fixed; bottom: 12px; left: 12px; right: 12px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     z-index: 18; pointer-events: none;
   }
-  .caption-box {
-    pointer-events: auto; flex: 1; max-width: 760px;
-    padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
+  .caption-box { pointer-events: auto; flex: 1; max-width: 740px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .caption-title { font-size: 11.5px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
-  .caption-text { font-size: 11.5px; color: var(--text); line-height: 1.32; }
-  .flow-log {
-    pointer-events: auto; padding: 7px 12px; font-size: 10.5px; color: #cbd5e1;
-    display: flex; align-items: center; gap: 7px; max-width: 480px;
-  }
-  .flow-tag {
-    background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.4);
-    color: #7dd3fc; border-radius: 6px; padding: 2px 6px; font-weight: 700; font-size: 9.5px; white-space: nowrap;
-  }
+  .caption-text { font-size: 11px; color: var(--text); line-height: 1.32; }
+  .flow-log { pointer-events: auto; padding: 7px 12px; font-size: 10.5px; color: #cbd5e1; display: flex; align-items: center; gap: 7px; max-width: 480px; }
+  .flow-tag { background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.4); color: #7dd3fc; border-radius: 6px; padding: 2px 6px; font-weight: 700; font-size: 9.5px; white-space: nowrap; }
   .flow-tag.manual { background: rgba(251,191,36,0.2); border-color: rgba(251,191,36,0.55); color: #fef08a; }
 
-  @media (max-width: 1160px) { #leftPanel { width: 188px; } #rightPanel { width: 340px; } }
+  @media (max-width: 1160px) { #leftPanel { width: 184px; } #rightPanel { width: 340px; } }
   @media (max-width: 860px) { #leftPanel { display: none; } #rightPanel { width: 310px; } }
   body.rtl { direction: rtl; }
   body.rtl .relay-tile, body.rtl .voice-cmd { text-align: right; }
@@ -381,35 +298,28 @@
   <canvas id="hudCanvas"></canvas>
 </div>
 
-<!-- Top Navigation & System Controls -->
 <div id="topbar">
   <div class="bar-group">
     <div class="glass brand">
       <div class="brand-logo">HA</div>
       <div>
-        <div class="brand-title" data-i18n="brandTitle">Smart Home 3D Live Simulation</div>
-        <div class="brand-sub" data-i18n="brandSub">Home Server • ESP32-C3 Mini • Solid-State Relays • Manual Defiter • Phone/TV/Tablet/Alexa</div>
+        <div class="brand-title" data-i18n="brandTitle">Smart Home 3D Realistic Simulation</div>
+        <div class="brand-sub" data-i18n="brandSub">Per-Room ESP32-C3 + SSR • Clickable 3D Wall Switches (Defiter) • Home Server • Alexa</div>
       </div>
     </div>
     <button class="pill-btn demo-btn" id="btnDemo">▶ <span data-i18n="startDemo">Start Client Demo</span></button>
   </div>
 
   <div class="bar-group">
-    <button class="pill-btn active" id="btnServer" title="Turn OFF Home Server & Wi-Fi to prove Manual Wall Switches (Defiter) still work!">
-      <span class="status-dot" id="srvDot"></span>
-      <span id="srvLabel">Home Server + ESP32: Online</span>
-    </button>
-    <button class="pill-btn active" id="btnNet" title="Simulate cutting internet while Local LAN keeps working">
-      <span class="status-dot" id="netDot"></span>
-      <span id="netLabel">Internet: Online</span>
-    </button>
-    <button class="pill-btn active" id="btnSignals">⚡ <span data-i18n="signals">Signal Flow</span></button>
-    <button class="pill-btn" id="btnDayNight">🌙 <span id="dayNightLabel">Night Mode</span></button>
+    <button class="pill-btn active" id="btnServer"><span class="status-dot" id="srvDot"></span><span id="srvLabel">Home Server + ESP32: Online</span></button>
+    <button class="pill-btn active" id="btnNet"><span class="status-dot" id="netDot"></span><span id="netLabel">Internet: Online</span></button>
+    <button class="pill-btn active" id="btnSignals">⚡ <span data-i18n="signals">Signals</span></button>
+    <button class="pill-btn active" id="btnLabels">🏷️ <span data-i18n="labels">Labels</span></button>
+    <button class="pill-btn" id="btnDayNight">🌙 <span id="dayNightLabel">Night</span></button>
     <button class="pill-btn" id="btnLang">🌐 EN / عربي</button>
   </div>
 </div>
 
-<!-- Left Panel: Camera Views, Scenes, Hardware Metrics -->
 <div id="leftPanel">
   <div class="glass side-card">
     <div class="section-label"><span data-i18n="cameraViews">3D Camera Views</span><span>🎥</span></div>
@@ -419,7 +329,7 @@
       <button class="mini-btn" data-cam="living" data-i18n="camLiving">Living &amp; TV</button>
       <button class="mini-btn" data-cam="kitchen" data-i18n="camKitchen">Kitchen</button>
       <button class="mini-btn" data-cam="bedrooms" data-i18n="camBedrooms">Bedrooms</button>
-      <button class="mini-btn" data-cam="hub" data-i18n="camHub">ESP32 &amp; Hub</button>
+      <button class="mini-btn" data-cam="wallsw" data-i18n="camWallSw">Wall Switch</button>
     </div>
   </div>
 
@@ -438,13 +348,12 @@
     <div class="stat-row"><span data-i18n="statLights">Active Lights</span><span class="stat-val warm" id="statActiveLights">0 / 41</span></div>
     <div class="stat-row"><span data-i18n="statServer">Home Server</span><span class="stat-val green" id="statServer">Online (12ms)</span></div>
     <div class="stat-row"><span data-i18n="statEsp">ESP32-C3 + SSR</span><span class="stat-val green" id="statEsp">8 Nodes → HA</span></div>
-    <div class="stat-row"><span data-i18n="statWall">Wall Defiter</span><span class="stat-val green" id="statWall">100% Fail-Safe</span></div>
+    <div class="stat-row"><span data-i18n="statWall">Wall Defiter</span><span class="stat-val green" id="statWall">8 Switches Live</span></div>
     <div class="stat-row"><span data-i18n="statAlexa">Alexa Voice</span><span class="stat-val green" id="statAlexa">Connected</span></div>
     <div class="stat-row"><span data-i18n="statCams">IP Cameras</span><span class="stat-val">CAM01 / CAM02</span></div>
   </div>
 </div>
 
-<!-- Right Interactive Device & Hardware Panel -->
 <div id="rightPanel" class="glass">
   <div class="device-tabs">
     <button class="dev-tab active" data-dev="phone"><span class="ico">📱</span><span data-i18n="tabPhone">Phone</span></button>
@@ -456,18 +365,17 @@
   <div class="device-body" id="deviceBody"></div>
 </div>
 
-<!-- Bottom Caption & Live Architecture Signal Trace -->
 <div id="bottomBar">
   <div class="glass caption-box">
     <div>
-      <div class="caption-title" id="captionTitle">Interactive 3D Smart Home &amp; Hardware Demo</div>
-      <div class="caption-text" id="captionText">Drag to rotate, scroll to zoom, click any room, or open the ESP32/Wall tab to test the live ESP32-C3 Mini + Solid-State Relay + Manual Wall Switch (Defiter) circuit!</div>
+      <div class="caption-title" id="captionTitle">Realistic 3D Smart Home — Click Any 3D Wall Switch (🔘) or Room!</div>
+      <div class="caption-text" id="captionText">Every room has a physical Manual Wall Switch (Defiter) + its own ESP32-C3 Mini &amp; SSR box connected to Home Assistant. Click any glowing 🔘 wall switch in 3D to flip it live!</div>
     </div>
     <div style="display:flex;gap:5px;flex-shrink:0;" id="demoStepBtns"></div>
   </div>
-  <div class="glass flow-log" id="flowLog">
+  <div class="glass flow-log">
     <span class="flow-tag" id="flowBadge">LOCAL LAN</span>
-    <span id="flowText">Home Server ⇄ ESP32-C3 Mini ⇄ Solid-State Relays ⇄ 2-Way Defiter Wall Switches</span>
+    <span id="flowText">8 Room ESP32-C3 Nodes ⇄ Home Assistant Server • Click any 3D 🔘 Wall Switch!</span>
   </div>
 </div>
 
@@ -476,257 +384,203 @@
   'use strict';
 
   /* ============================================================================
-     1. TRANSLATIONS (EN / AR) & REAL SMART HOME + ESP32-C3 HARDWARE MODEL
+     1. TRANSLATIONS & 8-ROOM SMART HOME + PER-ROOM ESP32-C3 & DEFITER MODEL
      ============================================================================ */
   let lang = 'en';
   const I18N = {
     en: {
-      brandTitle: 'Smart Home 3D Live Simulation',
-      brandSub: 'Home Server • ESP32-C3 Mini • Solid-State Relays • Manual Defiter • Phone/TV/Tablet/Alexa',
-      startDemo: 'Start Client Demo',
-      stopDemo: 'Stop Demo',
-      signals: 'Signal Flow',
-      nightMode: 'Night Mode',
-      dayMode: 'Day Mode',
-      cameraViews: '3D Camera Views',
-      camOverview: '3D Overview',
-      camTop: 'Floorplan',
-      camLiving: 'Living & TV',
-      camKitchen: 'Kitchen',
-      camBedrooms: 'Bedrooms',
-      camHub: 'ESP32 & Hub',
-      quickScenes: 'Smart Scenes',
-      sceneWelcome: 'Welcome Home',
-      sceneCinema: 'Cinema Mode',
-      sceneAllOn: 'All Lights On',
-      sceneNight: 'Good Night',
-      liveStats: 'Hardware & Network',
-      statLights: 'Active Lights',
-      statServer: 'Home Server',
-      statEsp: 'ESP32-C3 + SSR',
-      statWall: 'Wall Defiter',
-      statAlexa: 'Alexa Voice',
-      statCams: 'IP Cameras',
-      tabPhone: 'Phone',
-      tabTablet: 'Tablet',
-      tabTv: 'Smart TV',
-      tabAlexa: 'Alexa',
-      tabHw: 'ESP32/Wall',
-      allOn: 'All On',
-      allOff: 'All Off',
-      toggleAll: 'Toggle',
-      netOnline: 'Internet: Online',
-      netOffline: 'Internet: OFFLINE',
-      srvOnline: 'Home Server + ESP32: Online',
-      srvOffline: 'Server OFF (Manual Wall Works!)',
-      connected: 'Connected',
-      cloudPaused: 'Needs Internet',
-      defaultCaptionTitle: 'Interactive 3D Smart Home & Hardware Demo',
-      defaultCaptionText: 'Drag to rotate, scroll to zoom, click any room, or open the ESP32/Wall tab to test the live ESP32-C3 Mini + Solid-State Relay + Manual Wall Switch (Defiter) circuit!'
+      brandTitle: 'Smart Home 3D Realistic Simulation',
+      brandSub: 'Per-Room ESP32-C3 + SSR • Clickable 3D Wall Switches (Defiter) • Home Server • Alexa',
+      startDemo: 'Start Client Demo', stopDemo: 'Stop Demo',
+      signals: 'Signals', labels: 'Labels', nightMode: 'Night', dayMode: 'Day',
+      cameraViews: '3D Camera Views', camOverview: '3D Overview', camTop: 'Floorplan',
+      camLiving: 'Living & TV', camKitchen: 'Kitchen', camBedrooms: 'Bedrooms', camWallSw: 'Wall Switch',
+      quickScenes: 'Smart Scenes', sceneWelcome: 'Welcome Home', sceneCinema: 'Cinema Mode', sceneAllOn: 'All Lights On', sceneNight: 'Good Night',
+      liveStats: 'Hardware & Network', statLights: 'Active Lights', statServer: 'Home Server',
+      statEsp: 'ESP32-C3 + SSR', statWall: 'Wall Defiter', statAlexa: 'Alexa Voice', statCams: 'IP Cameras',
+      tabPhone: 'Phone', tabTablet: 'Tablet', tabTv: 'Smart TV', tabAlexa: 'Alexa', tabHw: 'ESP32/Wall',
+      allOn: 'All On', allOff: 'All Off', toggleAll: 'Toggle',
+      netOnline: 'Internet: Online', netOffline: 'Internet: OFFLINE',
+      srvOnline: 'Home Server + ESP32: Online', srvOffline: 'Server OFF (Wall Switch Works!)',
+      connected: 'Connected', cloudPaused: 'Needs Internet',
+      defaultCaptionTitle: 'Realistic 3D Smart Home — Click Any 3D Wall Switch (🔘) or Room!',
+      defaultCaptionText: 'Every room has a physical Manual Wall Switch (Defiter) + its own ESP32-C3 Mini & SSR box connected to Home Assistant. Click any glowing 🔘 wall switch in 3D to flip it live!'
     },
     ar: {
-      brandTitle: 'محاكاة ثلاثية الأبعاد للمنزل الذكي',
-      brandSub: 'سيرفر محلي • ESP32-C3 ميني • ريليهات سوليد ستيت • مفتاح حائط ديفيتير • هاتف/تابلت/تلفزيون/أليكسا',
-      startDemo: 'بدء العرض التقديمي',
-      stopDemo: 'إيقاف العرض',
-      signals: 'مسار الإشارة',
-      nightMode: 'الوضع الليلي',
-      dayMode: 'الوضع النهاري',
-      cameraViews: 'زوايا الكاميرا 3D',
-      camOverview: 'نظرة شاملة',
-      camTop: 'مخطط علوي',
-      camLiving: 'المعيشة والتلفزيون',
-      camKitchen: 'المطبخ',
-      camBedrooms: 'غرف النوم',
-      camHub: 'لوحة ESP32 والسيرفر',
-      quickScenes: 'أوضاع ذكية',
-      sceneWelcome: 'أهلاً بالمنزل',
-      sceneCinema: 'وضع السينما',
-      sceneAllOn: 'تشغيل الكل',
-      sceneNight: 'تصبح على خير',
-      liveStats: 'الهاردوير والشبكة',
-      statLights: 'الإضاءات النشطة',
-      statServer: 'السيرفر المحلي',
-      statEsp: 'ESP32-C3 + SSR',
-      statWall: 'مفتاح الديفيتير',
-      statAlexa: 'تحكم أليكسا',
-      statCams: 'كاميرات المراقبة',
-      tabPhone: 'الهاتف',
-      tabTablet: 'تابلت الحائط',
-      tabTv: 'التلفزيون',
-      tabAlexa: 'أليكسا',
-      tabHw: 'ESP32 والديفيتير',
-      allOn: 'تشغيل الكل',
-      allOff: 'إطفاء الكل',
-      toggleAll: 'تبديل',
-      netOnline: 'الإنترنت: متصل',
-      netOffline: 'الإنترنت: مقطوع',
-      srvOnline: 'السيرفر + ESP32: متصل',
-      srvOffline: 'السيرفر مطفأ (المفتاح اليدوي يعمل!)',
-      connected: 'متصل',
-      cloudPaused: 'يتطلب إنترنت',
-      defaultCaptionTitle: 'محاكاة حقيقية للمنزل الذكي ولوحة ESP32-C3 والديفيتير',
-      defaultCaptionText: 'اسحب لتدوير المنزل، اضغط على أي غرفة، أو افتح تبويب ESP32 والديفيتير لتجربة دائرة مفتاح الحائط اليدوي مع الريليه السوليد ستيت!'
+      brandTitle: 'محاكاة ثلاثية الأبعاد واقعية للمنزل الذكي',
+      brandSub: 'ESP32-C3 + ريليه سوليد ستيت لكل غرفة • مفاتيح حائط ديفيتير تفاعلية • سيرفر Home Assistant • أليكسا',
+      startDemo: 'بدء العرض التقديمي', stopDemo: 'إيقاف العرض',
+      signals: 'الإشارات', labels: 'الأسماء', nightMode: 'ليلي', dayMode: 'نهاري',
+      cameraViews: 'زوايا الكاميرا 3D', camOverview: 'نظرة شاملة', camTop: 'مخطط علوي',
+      camLiving: 'المعيشة والتلفزيون', camKitchen: 'المطبخ', camBedrooms: 'غرف النوم', camWallSw: 'مفتاح الحائط',
+      quickScenes: 'أوضاع ذكية', sceneWelcome: 'أهلاً بالمنزل', sceneCinema: 'وضع السينما', sceneAllOn: 'تشغيل الكل', sceneNight: 'تصبح على خير',
+      liveStats: 'الهاردوير والشبكة', statLights: 'الإضاءات النشطة', statServer: 'السيرفر المحلي',
+      statEsp: 'ESP32-C3 + SSR', statWall: 'مفتاح الديفيتير', statAlexa: 'تحكم أليكسا', statCams: 'كاميرات المراقبة',
+      tabPhone: 'الهاتف', tabTablet: 'تابلت', tabTv: 'تلفزيون', tabAlexa: 'أليكسا', tabHw: 'ESP32/حائط',
+      allOn: 'تشغيل الكل', allOff: 'إطفاء الكل', toggleAll: 'تبديل',
+      netOnline: 'الإنترنت: متصل', netOffline: 'الإنترنت: مقطوع',
+      srvOnline: 'السيرفر + ESP32: متصل', srvOffline: 'السيرفر مطفأ (مفتاح الحائط يعمل!)',
+      connected: 'متصل', cloudPaused: 'يتطلب إنترنت',
+      defaultCaptionTitle: 'محاكاة واقعية للمنزل الذكي — اضغط مباشرة على أي مفتاح حائط 🔘 في الغرف!',
+      defaultCaptionText: 'كل غرفة تحتوي على مفتاح حائط يدوي (ديفيتير) + وحدة ESP32-C3 ميني وريليه سوليد ستيت متصلة بالسيرفر. اضغط على أي مفتاح حائط 🔘 في الـ 3D لتجربته!'
     }
   };
   const t = (k) => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
 
-  // Real 8 rooms + real ESP32-C3 Mini module mappings + 2-way Defiter state (wallPos XOR relayPos = lamp ON!)
   const ROOMS = [
     {
       id: 'living', name: 'Living Room', nameAr: 'غرفة المعيشة', icon: '🛋️',
       espModule: 'ESP32-C3 • Living',
       bounds: { x1: -8.0, x2: -1.5, z1: 0.5, z2: 5.5 },
-      floorColor: [0.34, 0.27, 0.21], floorMat: 1, // Warm hardwood parquet
-      lightPos: [-4.75, 2.35, 3.0],
-      wallSwitchPos: [-1.62, 1.25, 0.72],
-      espPos: [-1.62, 1.56, 0.72],
+      floorColor: [0.36, 0.28, 0.21], floorMat: 1,
+      lightPos: [-4.75, 2.32, 3.0],
+      wallSwitchPos: [-1.62, 1.24, 0.85], wallSwitchRot: 'X',
+      espPos: [-1.62, 1.66, 0.85],
       relays: [
-        { id: 'lr_tv', name: 'TV Back Light', module: 'M7-CH1', on: true, wallPos: 0 },
-        { id: 'lr_curtain', name: 'Curtain Light', module: 'M7-CH2', on: true, wallPos: 0 },
-        { id: 'lr_ceil', name: 'Ceiling Light', module: 'M7-CH3', on: true, wallPos: 0 },
-        { id: 'lr_pendant', name: 'Pendant Light', module: 'M7-CH4', on: false, wallPos: 0 },
-        { id: 'lr_chand', name: 'Chandelier', module: 'M7-CH5', on: true, wallPos: 0 },
-        { id: 'lr_cled', name: 'Ceiling LED Profile', module: 'M7-CH6', on: true, wallPos: 0 },
-        { id: 'lr_spot', name: 'Spotlight', module: 'M7-CH7', on: true, wallPos: 0 },
-        { id: 'lr_wled', name: 'Wall LED Profile', module: 'M7-CH8', on: true, wallPos: 0 },
-        { id: 'lr_sconce', name: 'Wall Sconce', module: 'M3-CH4', on: false, wallPos: 0 }
+        { id: 'lr_tv', name: 'TV Back Light', module: 'M7-CH1', on: true },
+        { id: 'lr_curtain', name: 'Curtain Light', module: 'M7-CH2', on: true },
+        { id: 'lr_ceil', name: 'Ceiling Light', module: 'M7-CH3', on: true },
+        { id: 'lr_pendant', name: 'Pendant Light', module: 'M7-CH4', on: false },
+        { id: 'lr_chand', name: 'Chandelier', module: 'M7-CH5', on: true },
+        { id: 'lr_cled', name: 'Ceiling LED Profile', module: 'M7-CH6', on: true },
+        { id: 'lr_spot', name: 'Spotlight', module: 'M7-CH7', on: true },
+        { id: 'lr_wled', name: 'Wall LED Profile', module: 'M7-CH8', on: true },
+        { id: 'lr_sconce', name: 'Wall Sconce', module: 'M3-CH4', on: false }
       ]
     },
     {
       id: 'dining', name: 'Dining Room', nameAr: 'غرفة السفرة', icon: '🍽️',
       espModule: 'ESP32-C3 • Dining',
       bounds: { x1: -1.5, x2: 4.0, z1: 0.5, z2: 5.5 },
-      floorColor: [0.36, 0.29, 0.22], floorMat: 1,
-      lightPos: [1.25, 2.35, 3.0],
-      wallSwitchPos: [3.86, 1.25, 0.95],
-      espPos: [3.86, 1.56, 0.95],
+      floorColor: [0.38, 0.30, 0.22], floorMat: 1,
+      lightPos: [1.25, 2.32, 3.0],
+      wallSwitchPos: [3.86, 1.24, 1.05], wallSwitchRot: 'X',
+      espPos: [3.86, 1.66, 1.05],
       relays: [
-        { id: 'dr_sconce', name: 'Wall Sconce', module: 'M6-CH1', on: false, wallPos: 0 },
-        { id: 'dr_balc', name: 'Balcony', module: 'M6-CH2', on: true, wallPos: 0 },
-        { id: 'dr_chand', name: 'Chandelier', module: 'M6-CH4', on: true, wallPos: 0 },
-        { id: 'dr_curtain', name: 'Curtain Light', module: 'M6-CH5', on: false, wallPos: 0 },
-        { id: 'dr_spot', name: 'Spotlights', module: 'M6-CH6', on: true, wallPos: 0 },
-        { id: 'dr_led', name: 'LED Profile', module: 'M6-CH7', on: true, wallPos: 0 },
-        { id: 'dr_ent', name: 'Entrance Light', module: 'M6-CH8', on: true, wallPos: 0 }
+        { id: 'dr_sconce', name: 'Wall Sconce', module: 'M6-CH1', on: false },
+        { id: 'dr_balc', name: 'Balcony', module: 'M6-CH2', on: true },
+        { id: 'dr_chand', name: 'Chandelier', module: 'M6-CH4', on: true },
+        { id: 'dr_curtain', name: 'Curtain Light', module: 'M6-CH5', on: false },
+        { id: 'dr_spot', name: 'Spotlights', module: 'M6-CH6', on: true },
+        { id: 'dr_led', name: 'LED Profile', module: 'M6-CH7', on: true },
+        { id: 'dr_ent', name: 'Entrance Light', module: 'M6-CH8', on: true }
       ]
     },
     {
       id: 'kitchen', name: 'Kitchen', nameAr: 'المطبخ', icon: '🍳',
       espModule: 'ESP32-C3 • Kitchen',
       bounds: { x1: 4.0, x2: 8.0, z1: 0.5, z2: 5.5 },
-      floorColor: [0.27, 0.30, 0.34], floorMat: 2, // Porcelain tile
-      lightPos: [6.0, 2.35, 3.0],
-      wallSwitchPos: [4.14, 1.25, 2.35],
-      espPos: [4.14, 1.56, 2.35],
+      floorColor: [0.30, 0.33, 0.37], floorMat: 2,
+      lightPos: [6.0, 2.32, 3.0],
+      wallSwitchPos: [4.14, 1.24, 2.35], wallSwitchRot: 'X',
+      espPos: [4.14, 1.66, 2.35],
       relays: [
-        { id: 'kt_spot', name: 'Spotlight', module: 'M3-CH5', on: true, wallPos: 0 },
-        { id: 'kt_under', name: 'LED Profile Under', module: 'M3-CH6', on: true, wallPos: 0 },
-        { id: 'kt_led1', name: 'LED Profile 1', module: 'M3-CH7', on: true, wallPos: 0 },
-        { id: 'kt_led2', name: 'LED Profile 2', module: 'M3-CH8', on: false, wallPos: 0 }
+        { id: 'kt_spot', name: 'Spotlight', module: 'M3-CH5', on: true },
+        { id: 'kt_under', name: 'LED Profile Under', module: 'M3-CH6', on: true },
+        { id: 'kt_led1', name: 'LED Profile 1', module: 'M3-CH7', on: true },
+        { id: 'kt_led2', name: 'LED Profile 2', module: 'M3-CH8', on: false }
       ]
     },
     {
       id: 'corridor', name: 'Corridor', nameAr: 'الممر', icon: '🚪',
       espModule: 'ESP32-C3 • Corridor',
       bounds: { x1: -4.5, x2: 4.5, z1: -1.3, z2: 0.5 },
-      floorColor: [0.28, 0.29, 0.32], floorMat: 2,
-      lightPos: [0.0, 2.35, -0.4],
-      wallSwitchPos: [1.55, 1.25, 0.38],
-      espPos: [1.55, 1.56, 0.38],
+      floorColor: [0.30, 0.31, 0.34], floorMat: 2,
+      lightPos: [0.0, 2.32, -0.4],
+      wallSwitchPos: [1.55, 1.24, 0.36], wallSwitchRot: 'Z',
+      espPos: [1.55, 1.66, 0.36],
       relays: [
-        { id: 'cr_bspot', name: 'Bath Spotlight', module: 'M9-CH1', on: true, wallPos: 0 },
-        { id: 'cr_bled', name: 'Bath LED Profile', module: 'M9-CH2', on: true, wallPos: 0 },
-        { id: 'cr_kspot', name: 'Kitchen Spotlight', module: 'M3-CH1', on: true, wallPos: 0 },
-        { id: 'cr_kled', name: 'Kitchen LED Profile', module: 'M3-CH2', on: true, wallPos: 0 }
+        { id: 'cr_bspot', name: 'Bath Spotlight', module: 'M9-CH1', on: true },
+        { id: 'cr_bled', name: 'Bath LED Profile', module: 'M9-CH2', on: true },
+        { id: 'cr_kspot', name: 'Kitchen Spotlight', module: 'M3-CH1', on: true },
+        { id: 'cr_kled', name: 'Kitchen LED Profile', module: 'M3-CH2', on: true }
       ]
     },
     {
       id: 'bed1', name: 'First Bedroom', nameAr: 'غرفة النوم ١', icon: '🛏️',
       espModule: 'ESP32-C3 • Bed 1',
       bounds: { x1: -8.0, x2: -3.0, z1: -5.5, z2: -1.3 },
-      floorColor: [0.32, 0.25, 0.20], floorMat: 1,
-      lightPos: [-5.5, 2.35, -3.4],
-      wallSwitchPos: [-4.85, 1.25, -1.44],
-      espPos: [-4.85, 1.56, -1.44],
+      floorColor: [0.34, 0.27, 0.21], floorMat: 1,
+      lightPos: [-5.5, 2.32, -3.4],
+      wallSwitchPos: [-4.95, 1.24, -1.44], wallSwitchRot: 'Z',
+      espPos: [-4.95, 1.66, -1.44],
       relays: [
-        { id: 'b1_ceil', name: 'Ceiling Light', module: 'M1-CH1', on: true, wallPos: 0 },
-        { id: 'b1_curt', name: 'Curtain Light', module: 'M1-CH2', on: true, wallPos: 0 },
-        { id: 'b1_spot', name: 'Spotlight', module: 'M1-CH3', on: false, wallPos: 0 },
-        { id: 'b1_chand', name: 'Chandelier', module: 'M1-CH4', on: false, wallPos: 0 },
-        { id: 'b1_lp', name: 'Left Pendant', module: 'M1-CH5', on: true, wallPos: 0 },
-        { id: 'b1_rp', name: 'Right Pendant', module: 'M1-CH6', on: true, wallPos: 0 },
-        { id: 'b1_balc', name: 'Balcony', module: 'M5-CH1', on: false, wallPos: 0 }
+        { id: 'b1_ceil', name: 'Ceiling Light', module: 'M1-CH1', on: true },
+        { id: 'b1_curt', name: 'Curtain Light', module: 'M1-CH2', on: true },
+        { id: 'b1_spot', name: 'Spotlight', module: 'M1-CH3', on: false },
+        { id: 'b1_chand', name: 'Chandelier', module: 'M1-CH4', on: false },
+        { id: 'b1_lp', name: 'Left Pendant', module: 'M1-CH5', on: true },
+        { id: 'b1_rp', name: 'Right Pendant', module: 'M1-CH6', on: true },
+        { id: 'b1_balc', name: 'Balcony', module: 'M5-CH1', on: false }
       ]
     },
     {
       id: 'bed2', name: 'Second Bedroom', nameAr: 'غرفة النوم ٢', icon: '🛌',
       espModule: 'ESP32-C3 • Bed 2',
       bounds: { x1: -3.0, x2: 2.0, z1: -5.5, z2: -1.3 },
-      floorColor: [0.31, 0.25, 0.20], floorMat: 1,
-      lightPos: [-0.5, 2.35, -3.4],
-      wallSwitchPos: [-1.45, 1.25, -1.44],
-      espPos: [-1.45, 1.56, -1.44],
+      floorColor: [0.33, 0.26, 0.21], floorMat: 1,
+      lightPos: [-0.5, 2.32, -3.4],
+      wallSwitchPos: [-1.52, 1.24, -1.44], wallSwitchRot: 'Z',
+      espPos: [-1.52, 1.66, -1.44],
       relays: [
-        { id: 'b2_balc', name: 'Balcony', module: 'M5-CH1', on: false, wallPos: 0 },
-        { id: 'b2_spot', name: 'Spotlight', module: 'M5-CH5', on: true, wallPos: 0 },
-        { id: 'b2_ceil', name: 'Ceiling Light', module: 'M5-CH6', on: false, wallPos: 0 },
-        { id: 'b2_curt', name: 'Curtain Light', module: 'M5-CH7', on: true, wallPos: 0 },
-        { id: 'b2_chand', name: 'Chandelier', module: 'M5-CH8', on: false, wallPos: 0 }
+        { id: 'b2_balc', name: 'Balcony', module: 'M5-CH1', on: false },
+        { id: 'b2_spot', name: 'Spotlight', module: 'M5-CH5', on: true },
+        { id: 'b2_ceil', name: 'Ceiling Light', module: 'M5-CH6', on: false },
+        { id: 'b2_curt', name: 'Curtain Light', module: 'M5-CH7', on: true },
+        { id: 'b2_chand', name: 'Chandelier', module: 'M5-CH8', on: false }
       ]
     },
     {
       id: 'bathroom', name: 'Bathroom', nameAr: 'الحمام', icon: '🚿',
       espModule: 'ESP32-C3 • Bath',
       bounds: { x1: 2.0, x2: 5.5, z1: -5.5, z2: -1.3 },
-      floorColor: [0.24, 0.31, 0.36], floorMat: 2,
-      lightPos: [3.75, 2.35, -3.4],
-      wallSwitchPos: [2.35, 1.25, -1.44],
-      espPos: [2.35, 1.56, -1.44],
+      floorColor: [0.27, 0.34, 0.40], floorMat: 2,
+      lightPos: [3.75, 2.32, -3.4],
+      wallSwitchPos: [2.35, 1.24, -1.44], wallSwitchRot: 'Z',
+      espPos: [2.35, 1.66, -1.44],
       relays: [
-        { id: 'ba_spot', name: 'Spotlight', module: 'M2-CH1', on: true, wallPos: 0 },
-        { id: 'ba_led', name: 'LED Profile', module: 'M2-CH2', on: true, wallPos: 0 },
-        { id: 'ba_sink', name: 'Shower & Sink LED', module: 'M2-CH3', on: true, wallPos: 0 },
-        { id: 'ba_shsp', name: 'Shower Spotlight', module: 'M2-CH4', on: false, wallPos: 0 }
+        { id: 'ba_spot', name: 'Spotlight', module: 'M2-CH1', on: true },
+        { id: 'ba_led', name: 'LED Profile', module: 'M2-CH2', on: true },
+        { id: 'ba_sink', name: 'Shower & Sink LED', module: 'M2-CH3', on: true },
+        { id: 'ba_shsp', name: 'Shower Spotlight', module: 'M2-CH4', on: false }
       ]
     },
     {
       id: 'toilet', name: 'Toilet', nameAr: 'التواليت', icon: '🚽',
       espModule: 'ESP32-C3 • Toilet',
       bounds: { x1: 5.5, x2: 8.0, z1: -5.5, z2: -1.3 },
-      floorColor: [0.25, 0.30, 0.35], floorMat: 2,
-      lightPos: [6.75, 2.35, -3.4],
-      wallSwitchPos: [5.78, 1.25, -1.44],
-      espPos: [5.78, 1.56, -1.44],
+      floorColor: [0.28, 0.33, 0.38], floorMat: 2,
+      lightPos: [6.75, 2.32, -3.4],
+      wallSwitchPos: [5.78, 1.24, -1.44], wallSwitchRot: 'Z',
+      espPos: [5.78, 1.66, -1.44],
       relays: [
-        { id: 'tl_main', name: 'Toilet', module: 'M3-CH3', on: false, wallPos: 0 }
+        { id: 'tl_main', name: 'Toilet', module: 'M3-CH3', on: false }
       ]
     }
   ];
 
-  // Key 3D Smart Hardware Coordinates (1 Central Home Assistant Server + 8 Separate Room ESP32-C3 Nodes!)
   const NODES = {
-    server: [-1.75, 1.38, -0.40], // Central Home Assistant Server + Local Wi-Fi Router
-    tablet: [-1.42, 1.55, 1.25],  // Wall-Mounted Control Tablet
-    tv:     [-7.80, 1.48, 3.00],  // Living Room Smart TV
-    alexa:  [-7.35, 0.72, 1.72],  // Alexa Echo Dot
-    phone:  [-4.25, 1.05, 3.30],  // Smartphone at sofa
-    cam1:   [-7.75, 2.40, 0.75],
+    server: [-1.75, 1.38, -0.40],
+    tablet: [-1.40, 1.55, 1.48],
+    tv:     [-7.78, 1.48, 3.00],
+    alexa:  [-7.32, 0.72, 1.65],
+    phone:  [-4.45, 0.42, 3.05],
+    cam1:   [-7.74, 2.40, 0.75],
     cam2:   [-1.75, 2.40, 5.20]
   };
 
-  // Initialize relayPos so (wallPos ^ relayPos) === (on ? 1 : 0) — true 2-way Defiter (XOR) logic!
   ROOMS.forEach(r => r.relays.forEach(rel => { rel.wallPos = 0; rel.relayPos = rel.on ? 1 : 0; }));
 
   /* ============================================================================
-     2. SYSTEM STATE & TRUE 2-WAY DEFITER (WALL SWITCH + ESP32-C3 SSR) LOGIC
+     2. STATE & 2-WAY DEFITER + PER-ROOM ESP32-C3 CONTROL LOGIC
      ============================================================================ */
   let selectedRoomId = 'living';
   let selectedRelayId = 'lr_chand';
   let activeDeviceTab = 'phone';
-  let serverOnline = true;     // Home Server + Wi-Fi + ESP32 online toggle (for Fail-Safe Defiter demo!)
-  let internetOnline = true;   // Internet toggle (for Local LAN vs Cloud Alexa demo!)
+  let serverOnline = true;
+  let internetOnline = true;
   let showSignals = true;
+  let showLabels = true;
   let isDayMode = false;
   let alexaSpeakingUntil = 0;
   let lastAlexaMsg = 'Try clicking a voice command below!';
@@ -735,49 +589,58 @@
   let demoTimer = null;
 
   const pulses = [];
-  function spawnPulse(points, color) {
-    pulses.push({ points, color, t: 0, speed: 0.92 });
-  }
+  const wallSwitchHitZones = []; // live screen coordinates of each room's 3D wall switch button!
 
+  function spawnPulse(points, color) { pulses.push({ points, color, t: 0, speed: 0.92 }); }
   function setFlowBanner(tag, text, isManual = false) {
     const b = document.getElementById('flowBadge');
     b.textContent = tag;
     b.className = 'flow-tag' + (isManual ? ' manual' : '');
     document.getElementById('flowText').textContent = text;
   }
-
   function getSelectedRoomAndRelay() {
     const room = ROOMS.find(r => r.id === selectedRoomId) || ROOMS[0];
     let relay = room.relays.find(x => x.id === selectedRelayId);
     if (!relay) { relay = room.relays[0]; selectedRelayId = relay.id; }
     return { room, relay };
   }
+  function getRoomBrightness(room) {
+    if (!room.relays.length) return 0;
+    return room.relays.filter(r => r.on).length / room.relays.length;
+  }
 
-  // Digital/Smart control path: Device -> Home Server -> ESP32-C3 Mini -> Solid-State Relay -> Defiter Circuit -> Light
-  function smartControlRelay(room, relay, desiredOn, source) {
+  function smartControlRelay(room, relay, desiredOn) {
     if (!serverOnline) {
-      setFlowBanner('SERVER OFF', 'Home Server is OFF — Smart App/Tablet paused, use Manual Wall Switch (Defiter)!', true);
+      setFlowBanner('SERVER OFF', 'Home Server is OFF — click any 3D 🔘 Manual Wall Switch (Defiter) in the rooms!', true);
       updateUI();
       return false;
     }
     const targetBit = desiredOn ? 1 : 0;
-    if ((relay.wallPos ^ relay.relayPos) !== targetBit) {
-      relay.relayPos = relay.relayPos ? 0 : 1; // Flip ESP32-C3 Solid-State Relay SPDT contact!
-    }
+    if ((relay.wallPos ^ relay.relayPos) !== targetBit) relay.relayPos = relay.relayPos ? 0 : 1;
     relay.on = Boolean(relay.wallPos ^ relay.relayPos);
     return true;
   }
 
-  // Physical Manual Wall Switch (Defiter) — WORKS 100% EVEN WHEN HOME SERVER & WI-FI ARE OFF!
   function flipManualWallSwitch(roomId, relayId = null) {
     const room = ROOMS.find(r => r.id === roomId);
     if (!room) return;
+    selectedRoomId = roomId;
+    if (relayId) selectedRelayId = relayId;
     const targets = relayId ? [room.relays.find(x => x.id === relayId)].filter(Boolean) : room.relays;
-    targets.forEach(rel => {
-      rel.wallPos = rel.wallPos ? 0 : 1; // Physically flip 2-way Defiter rocker!
-      rel.on = Boolean(rel.wallPos ^ rel.relayPos);
-    });
-    const label = relayId ? `${room.name} • ${targets[0].name}` : `${room.name} All Wall Switches`;
+    // Flip all relays in that room cleanly on/off together if whole-room wall switch is pressed
+    if (!relayId) {
+      const anyOn = targets.some(x => x.on);
+      targets.forEach(rel => {
+        if (rel.on === anyOn) rel.wallPos = rel.wallPos ? 0 : 1;
+        rel.on = Boolean(rel.wallPos ^ rel.relayPos);
+      });
+    } else {
+      targets.forEach(rel => {
+        rel.wallPos = rel.wallPos ? 0 : 1;
+        rel.on = Boolean(rel.wallPos ^ rel.relayPos);
+      });
+    }
+    const label = relayId ? `${room.name} • ${targets[0].name}` : `${room.name} Wall Switch`;
     if (serverOnline) {
       setFlowBanner('WALL DEFITER', `Manual Wall Switch → ${room.espModule} + SSR (Defiter 220V) → Light ⇄ Wi-Fi Sync to Home Server (${label})`, true);
       if (showSignals) {
@@ -786,9 +649,7 @@
       }
     } else {
       setFlowBanner('FAIL-SAFE 220V', `Server OFF! Manual Wall Switch → 2-Way Defiter → Direct 220V Light Control Works 100%! (${label})`, true);
-      if (showSignals) {
-        spawnPulse([room.wallSwitchPos, [room.lightPos[0], 1.8, room.lightPos[2]]], '#fbbf24');
-      }
+      if (showSignals) spawnPulse([room.wallSwitchPos, [room.lightPos[0], 1.8, room.lightPos[2]]], '#fbbf24');
     }
     updateUI();
   }
@@ -798,10 +659,9 @@
     const color = source === 'alexa' ? '#00d2ff' : (source === 'tablet' ? '#a855f7' : (source === 'tv' ? '#38bdf8' : (source === 'espBox' ? '#fb923c' : '#22c55e')));
     const srcName = { phone: 'Phone App', tablet: 'Wall Tablet', tv: 'Smart TV', alexa: 'Alexa Voice', espBox: 'Room ESP32-C3' }[source] || 'Controller';
     const pathText = source === 'espBox'
-      ? `Room ESP32-C3 Mini → Local Solid-State Relay (SSR) → Defiter Circuit → ${actionDesc}`
+      ? `Room ESP32-C3 Mini → Solid-State Relay (SSR) → Defiter Circuit → ${actionDesc}`
       : `${srcName} → Home Server (Wi-Fi) → Room's Own ESP32-C3 + SSR → ${actionDesc}`;
     setFlowBanner(source === 'alexa' ? 'ALEXA + LAN' : 'ROOM ESP32', pathText, false);
-
     if (showSignals) {
       roomIds.forEach((rid, idx) => {
         const room = ROOMS.find(r => r.id === rid);
@@ -818,41 +678,23 @@
   }
 
   function setRoomAll(roomId, mode, source) {
-    if (!serverOnline) {
-      setFlowBanner('SERVER OFF', 'Home Server is OFF — switch to ESP32/Wall tab to flip the Manual Wall Switch (Defiter)!', true);
-      updateUI();
-      return;
-    }
+    if (!serverOnline) { setFlowBanner('SERVER OFF', 'Server is OFF — click any 3D 🔘 Wall Switch in the rooms to control lights!', true); updateUI(); return; }
     const room = ROOMS.find(r => r.id === roomId);
     if (!room) return;
-    room.relays.forEach(r => {
-      const next = mode === 'on' ? true : (mode === 'off' ? false : !r.on);
-      smartControlRelay(room, r, next, source);
-    });
+    room.relays.forEach(r => smartControlRelay(room, r, mode === 'on' ? true : (mode === 'off' ? false : !r.on)));
     triggerSmartSignal(source, [roomId], `${room.name}: ${mode.toUpperCase()}`);
   }
-
   function toggleRelay(roomId, relayId, source) {
-    if (!serverOnline) {
-      setFlowBanner('SERVER OFF', 'Home Server is OFF — flip the Manual Wall Switch (Defiter) for direct 220V control!', true);
-      updateUI();
-      return;
-    }
+    if (!serverOnline) { setFlowBanner('SERVER OFF', 'Server is OFF — flip the Manual Wall Switch (Defiter) for direct 220V control!', true); updateUI(); return; }
     const room = ROOMS.find(r => r.id === roomId);
     const relay = room && room.relays.find(x => x.id === relayId);
     if (!relay) return;
-    selectedRoomId = roomId;
-    selectedRelayId = relayId;
-    smartControlRelay(room, relay, !relay.on, source);
+    selectedRoomId = roomId; selectedRelayId = relayId;
+    smartControlRelay(room, relay, !relay.on);
     triggerSmartSignal(source, [roomId], `${room.name} • ${relay.name} (${relay.module}) → ${relay.on ? 'ON' : 'OFF'}`);
   }
-
   function applyScene(sceneKey, source = 'tablet') {
-    if (!serverOnline) {
-      setFlowBanner('SERVER OFF', 'Home Server is OFF — smart scenes require Home Server; Manual Wall Switches still work!', true);
-      updateUI();
-      return;
-    }
+    if (!serverOnline) { setFlowBanner('SERVER OFF', 'Server is OFF — smart scenes paused, Manual Wall Switches still work!', true); updateUI(); return; }
     const touched = [];
     ROOMS.forEach(room => {
       touched.push(room.id);
@@ -862,20 +704,15 @@
         else if (sceneKey === 'night') next = (room.id === 'corridor' && r.id === 'cr_bled');
         else if (sceneKey === 'cinema') next = (room.id === 'living' && (r.id === 'lr_tv' || r.id === 'lr_wled' || r.id === 'lr_cled'));
         else if (sceneKey === 'welcome') next = (room.id === 'living' || room.id === 'dining' || room.id === 'corridor' || room.id === 'kitchen');
-        smartControlRelay(room, r, next, source);
+        smartControlRelay(room, r, next);
       });
     });
     const names = { allOn: 'All Lights ON', night: 'Good Night', cinema: 'Cinema Mode', welcome: 'Welcome Home' };
     triggerSmartSignal(source, touched, `Scene: ${names[sceneKey] || sceneKey}`);
   }
 
-  function getRoomBrightness(room) {
-    if (!room.relays.length) return 0;
-    return room.relays.filter(r => r.on).length / room.relays.length;
-  }
-
   /* ============================================================================
-     3. UPGRADED REALISTIC PURE WEBGL 3D ENGINE (PROCEDURAL WOOD, TILE, MARBLE, AO)
+     3. PHOTOREALISTIC PURE WEBGL ENGINE (BOX + CYLINDER + SPHERE + DYNAMIC SCREEN TEXTURES)
      ============================================================================ */
   const glCanvas = document.getElementById('glCanvas');
   const hudCanvas = document.getElementById('hudCanvas');
@@ -885,34 +722,41 @@
   const VS_SRC = `
     attribute vec3 aPos;
     attribute vec3 aNorm;
+    attribute vec2 aUV;
     uniform mat4 uMVP;
     uniform mat4 uModel;
     varying vec3 vWorldPos;
     varying vec3 vNormal;
+    varying vec2 vUV;
     void main() {
       vec4 wp = uModel * vec4(aPos, 1.0);
       vWorldPos = wp.xyz;
       vNormal = normalize(mat3(uModel) * aNorm);
+      vUV = aUV;
       gl_Position = uMVP * wp;
     }
   `;
 
-  // Upgraded realistic fragment shader with procedural wood planks, porcelain tiles, fabric & subtle contact AO
+  // Photorealistic architectural fragment shader with room-bounded realistic light falloff, wood/tile/marble/fabric/glass, soft floor AO & live screen textures!
   const FS_SRC = `
     precision mediump float;
     varying vec3 vWorldPos;
     varying vec3 vNormal;
+    varying vec2 vUV;
 
     uniform vec3 uColor;
     uniform vec3 uEmissive;
     uniform float uShininess;
-    uniform float uMatType; // 0=solid/plaster, 1=hardwood parquet, 2=ceramic tile, 3=marble/stone, 4=glass/mirror
+    uniform float uMatType; // 0=plaster/paint, 1=hardwood parquet, 2=porcelain tile, 3=veined marble, 4=reflective glass, 5=woven fabric/rug, 6=brushed brass/chrome
+    uniform float uUseTex;
+    uniform sampler2D uTex;
     uniform vec3 uCamPos;
     uniform vec3 uAmbient;
     uniform vec3 uSunDir;
     uniform vec3 uSunColor;
     uniform vec3 uLightPos[8];
     uniform vec3 uLightCol[8];
+    uniform vec4 uLightBox[8]; // (x1, z1, x2, z2) so room light stays realistically inside its own room walls!
 
     float hash21(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -924,89 +768,111 @@
       vec3 N = normalize(vNormal);
       vec3 V = normalize(uCamPos - vWorldPos);
       vec3 baseCol = uColor;
-      float specStrength = 0.24;
+      vec3 emis = uEmissive;
+      float specStrength = 0.25;
 
-      // Procedural realistic surface materials
-      if (uMatType > 0.5 && uMatType < 1.5) {
-        // Warm Hardwood Parquet Planks
-        vec2 uv = vec2(vWorldPos.x * 1.1, vWorldPos.z * 3.8);
-        float row = floor(uv.y);
-        float colIdx = floor(uv.x + mod(row, 2.0) * 0.5);
-        float plankVar = hash21(vec2(colIdx, row));
-        float grain = sin(vWorldPos.x * 18.0 + plankVar * 6.0) * 0.04;
-        float seamY = smoothstep(0.46, 0.5, abs(fract(uv.y) - 0.5));
-        float seamX = smoothstep(0.48, 0.5, abs(fract(uv.x + mod(row, 2.0) * 0.5) - 0.5));
-        baseCol *= (0.86 + plankVar * 0.24 + grain);
-        baseCol *= (1.0 - max(seamY, seamX) * 0.26);
-        specStrength = 0.34;
-      } else if (uMatType >= 1.5 && uMatType < 2.5) {
-        // Luxury Ceramic / Porcelain Floor Tiles
-        vec2 uv = vWorldPos.xz * 1.25;
-        vec2 tileId = floor(uv);
-        float tv = hash21(tileId);
-        float gx = abs(fract(uv.x) - 0.5);
-        float gz = abs(fract(uv.y) - 0.5);
-        float grout = smoothstep(0.465, 0.5, max(gx, gz));
-        baseCol *= (0.93 + tv * 0.12);
-        baseCol = mix(baseCol, baseCol * 0.62, grout * 0.85);
-        specStrength = 0.48;
-      } else if (uMatType >= 2.5 && uMatType < 3.5) {
-        // Subtle Marble Veins (Kitchen counters / Vanity)
-        float vein = sin(vWorldPos.x * 7.0 + sin(vWorldPos.z * 5.0) * 1.8) * 0.5 + 0.5;
-        vein = smoothstep(0.75, 0.98, vein);
-        baseCol = mix(baseCol, baseCol * 0.82, vein * 0.45);
-        specStrength = 0.62;
-      } else if (uMatType >= 3.5) {
-        // Reflective Glass / Window / Shower
-        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-        baseCol += vec3(0.18, 0.28, 0.42) * fresnel;
-        specStrength = 0.85;
-      } else {
-        // Subtle wall vertical gradient (soft floor contact AO + warm ceiling bounce)
-        float wallAO = smoothstep(0.0, 0.55, vWorldPos.y);
-        baseCol *= mix(0.84, 1.02, wallAO);
+      if (uUseTex > 0.5) {
+        vec3 texCol = texture2D(uTex, vUV).rgb;
+        gl_FragColor = vec4(texCol, 1.0);
+        return;
       }
 
-      // Hemisphere ambient + directional sky/moonlight
+      if (uMatType > 0.5 && uMatType < 1.5) {
+        // Warm European Oak Hardwood Parquet
+        vec2 uv = vec2(vWorldPos.x * 1.05, vWorldPos.z * 4.2);
+        float row = floor(uv.y);
+        float shift = mod(row, 2.0) * 0.5;
+        float colIdx = floor(uv.x + shift);
+        float pv = hash21(vec2(colIdx, row));
+        float grain = sin(vWorldPos.x * 24.0 + pv * 9.0 + sin(vWorldPos.z * 8.0) * 0.6) * 0.045;
+        float seamY = smoothstep(0.465, 0.5, abs(fract(uv.y) - 0.5));
+        float seamX = smoothstep(0.482, 0.5, abs(fract(uv.x + shift) - 0.5));
+        baseCol *= (0.84 + pv * 0.26 + grain);
+        baseCol *= (1.0 - max(seamY, seamX) * 0.30);
+        specStrength = 0.42;
+      } else if (uMatType >= 1.5 && uMatType < 2.5) {
+        // Glossy Italian Porcelain Floor Tiles
+        vec2 uv = vWorldPos.xz * 1.15;
+        float tv = hash21(floor(uv));
+        float gx = abs(fract(uv.x) - 0.5);
+        float gz = abs(fract(uv.y) - 0.5);
+        float grout = smoothstep(0.47, 0.5, max(gx, gz));
+        float subtleCloud = sin(vWorldPos.x * 3.5 + vWorldPos.z * 2.8) * 0.04;
+        baseCol *= (0.93 + tv * 0.10 + subtleCloud);
+        baseCol = mix(baseCol, baseCol * 0.58, grout * 0.85);
+        specStrength = 0.62;
+      } else if (uMatType >= 2.5 && uMatType < 3.5) {
+        // Calacatta Marble with Delicate Veining
+        float v1 = sin(vWorldPos.x * 6.5 + sin(vWorldPos.z * 4.2) * 2.2) * 0.5 + 0.5;
+        float vein = smoothstep(0.76, 0.98, v1);
+        baseCol = mix(baseCol, baseCol * 0.78, vein * 0.52);
+        specStrength = 0.72;
+      } else if (uMatType >= 3.5 && uMatType < 4.5) {
+        // Architectural Tinted Glass / Mirror Reflection
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+        baseCol = mix(baseCol, vec3(0.48, 0.66, 0.88), fresnel * 0.72);
+        specStrength = 1.05;
+      } else if (uMatType >= 4.5 && uMatType < 5.5) {
+        // Soft Woven Fabric / Sofa / Rug Micro-Texture
+        float weave = sin(vWorldPos.x * 65.0) * sin(vWorldPos.z * 65.0) * 0.035;
+        baseCol *= (0.96 + weave);
+        specStrength = 0.06;
+      } else if (uMatType >= 5.5) {
+        // Brushed Brass / Chrome Metal
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+        baseCol += vec3(0.24, 0.22, 0.18) * fresnel;
+        specStrength = 1.15;
+      } else {
+        // Architectural Matte Plaster Walls with realistic floor/corner Ambient Occlusion
+        float floorAO = smoothstep(0.0, 0.48, vWorldPos.y);
+        float topLight = smoothstep(1.8, 2.55, vWorldPos.y);
+        baseCol *= mix(0.80, 1.04, floorAO) * mix(1.0, 1.05, topLight);
+      }
+
+      // Soft floor contact AO right beneath furniture & wall edges
       float hemi = N.y * 0.5 + 0.5;
-      vec3 amb = mix(uAmbient * 0.68, uAmbient * 1.15, hemi);
+      vec3 amb = mix(uAmbient * 0.65, uAmbient * 1.16, hemi);
       vec3 col = baseCol * amb;
       float sunDiff = max(dot(N, normalize(uSunDir)), 0.0);
       col += baseCol * uSunColor * sunDiff;
 
-      // 8 Dynamic Real-Time Room Point Lights
+      // 8 Room-Bounded Realistic Architectural Lights (so dark rooms stay genuinely cozy & dark!)
       for (int i = 0; i < 8; i++) {
-        vec3 Lvec = uLightPos[i] - vWorldPos;
-        float dist = length(Lvec);
-        vec3 L = Lvec / max(dist, 0.001);
-        float atten = 1.0 / (1.0 + 0.14 * dist + 0.068 * dist * dist);
-        float diff = max(dot(N, L), 0.0);
-        vec3 H = normalize(L + V);
-        float spec = pow(max(dot(N, H), 0.0), uShininess) * specStrength;
-        col += (baseCol * diff + vec3(spec)) * uLightCol[i] * atten;
+        vec4 b = uLightBox[i];
+        float dx = max(max(b.x - vWorldPos.x, 0.0), vWorldPos.x - b.z);
+        float dz = max(max(b.y - vWorldPos.z, 0.0), vWorldPos.z - b.w);
+        float outDist = length(vec2(dx, dz));
+        float wallMask = 1.0 - smoothstep(0.05, 1.25, outDist); // Natural doorway spill, blocked by walls!
+        if (wallMask > 0.01) {
+          vec3 Lvec = uLightPos[i] - vWorldPos;
+          float dist = length(Lvec);
+          vec3 L = Lvec / max(dist, 0.001);
+          float atten = 1.0 / (1.0 + 0.13 * dist + 0.058 * dist * dist);
+          float diff = max(dot(N, L), 0.0) * 0.85 + 0.18; // Warm global bounce inside lit room
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), uShininess) * specStrength;
+          col += (baseCol * diff + vec3(spec)) * uLightCol[i] * atten * wallMask;
+        }
       }
 
-      col += uEmissive;
+      col += emis;
 
-      // Atmospheric depth fog + ACES-like filmic tone mapping
+      // Atmospheric perspective + cinematic ACES filmic tone mapping
       float camDist = length(uCamPos - vWorldPos);
-      float fog = clamp((camDist - 28.0) / 40.0, 0.0, 0.62);
-      vec3 fogCol = mix(vec3(0.025, 0.042, 0.088), vec3(0.12, 0.17, 0.27), clamp(uAmbient.r * 1.4, 0.0, 1.0));
+      float fog = clamp((camDist - 29.0) / 42.0, 0.0, 0.58);
+      vec3 fogCol = mix(vec3(0.022, 0.038, 0.080), vec3(0.12, 0.18, 0.28), clamp(uAmbient.r * 1.4, 0.0, 1.0));
       col = mix(col, fogCol, fog);
-      col = (col * (2.2 * col + 0.06)) / (col * (2.1 * col + 0.72) + 0.08);
-      col = pow(clamp(col, 0.0, 1.0), vec3(0.94));
+      col = (col * (2.35 * col + 0.05)) / (col * (2.25 * col + 0.72) + 0.07);
+      col = pow(clamp(col, 0.0, 1.0), vec3(0.93));
       gl_FragColor = vec4(col, 1.0);
     }
   `;
 
   function compileShader(type, src) {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error('Shader error:', gl.getShaderInfoLog(sh));
     return sh;
   }
-
   const prog = gl.createProgram();
   gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SRC));
   gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SRC));
@@ -1014,44 +880,145 @@
   gl.useProgram(prog);
 
   const loc = {
-    aPos: gl.getAttribLocation(prog, 'aPos'),
-    aNorm: gl.getAttribLocation(prog, 'aNorm'),
-    uMVP: gl.getUniformLocation(prog, 'uMVP'),
-    uModel: gl.getUniformLocation(prog, 'uModel'),
-    uColor: gl.getUniformLocation(prog, 'uColor'),
-    uEmissive: gl.getUniformLocation(prog, 'uEmissive'),
-    uShininess: gl.getUniformLocation(prog, 'uShininess'),
-    uMatType: gl.getUniformLocation(prog, 'uMatType'),
-    uCamPos: gl.getUniformLocation(prog, 'uCamPos'),
-    uAmbient: gl.getUniformLocation(prog, 'uAmbient'),
-    uSunDir: gl.getUniformLocation(prog, 'uSunDir'),
-    uSunColor: gl.getUniformLocation(prog, 'uSunColor'),
-    uLightPos: gl.getUniformLocation(prog, 'uLightPos'),
-    uLightCol: gl.getUniformLocation(prog, 'uLightCol')
+    aPos: gl.getAttribLocation(prog, 'aPos'), aNorm: gl.getAttribLocation(prog, 'aNorm'), aUV: gl.getAttribLocation(prog, 'aUV'),
+    uMVP: gl.getUniformLocation(prog, 'uMVP'), uModel: gl.getUniformLocation(prog, 'uModel'),
+    uColor: gl.getUniformLocation(prog, 'uColor'), uEmissive: gl.getUniformLocation(prog, 'uEmissive'),
+    uShininess: gl.getUniformLocation(prog, 'uShininess'), uMatType: gl.getUniformLocation(prog, 'uMatType'),
+    uUseTex: gl.getUniformLocation(prog, 'uUseTex'), uTex: gl.getUniformLocation(prog, 'uTex'),
+    uCamPos: gl.getUniformLocation(prog, 'uCamPos'), uAmbient: gl.getUniformLocation(prog, 'uAmbient'),
+    uSunDir: gl.getUniformLocation(prog, 'uSunDir'), uSunColor: gl.getUniformLocation(prog, 'uSunColor'),
+    uLightPos: gl.getUniformLocation(prog, 'uLightPos'), uLightCol: gl.getUniformLocation(prog, 'uLightCol'), uLightBox: gl.getUniformLocation(prog, 'uLightBox')
   };
 
-  const CUBE_VERTS = new Float32Array([
-    -0.5,-0.5, 0.5, 0,0,1,  0.5,-0.5, 0.5, 0,0,1,  0.5, 0.5, 0.5, 0,0,1,
-    -0.5,-0.5, 0.5, 0,0,1,  0.5, 0.5, 0.5, 0,0,1, -0.5, 0.5, 0.5, 0,0,1,
-     0.5,-0.5,-0.5, 0,0,-1,-0.5,-0.5,-0.5, 0,0,-1,-0.5, 0.5,-0.5, 0,0,-1,
-     0.5,-0.5,-0.5, 0,0,-1,-0.5, 0.5,-0.5, 0,0,-1, 0.5, 0.5,-0.5, 0,0,-1,
-     0.5,-0.5, 0.5, 1,0,0,  0.5,-0.5,-0.5, 1,0,0,  0.5, 0.5,-0.5, 1,0,0,
-     0.5,-0.5, 0.5, 1,0,0,  0.5, 0.5,-0.5, 1,0,0,  0.5, 0.5, 0.5, 1,0,0,
-    -0.5,-0.5,-0.5,-1,0,0, -0.5,-0.5, 0.5,-1,0,0, -0.5, 0.5, 0.5,-1,0,0,
-    -0.5,-0.5,-0.5,-1,0,0, -0.5, 0.5, 0.5,-1,0,0, -0.5, 0.5,-0.5,-1,0,0,
-    -0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5,-0.5, 0,1,0,
-    -0.5, 0.5, 0.5, 0,1,0,  0.5, 0.5,-0.5, 0,1,0, -0.5, 0.5,-0.5, 0,1,0,
-    -0.5,-0.5,-0.5, 0,-1,0, 0.5,-0.5,-0.5, 0,-1,0, 0.5,-0.5, 0.5, 0,-1,0,
-    -0.5,-0.5,-0.5, 0,-1,0, 0.5,-0.5, 0.5, 0,-1,0,-0.5,-0.5, 0.5, 0,-1,0
-  ]);
+  // --- 3D Mesh Builders (Stride = 8 floats: x,y,z, nx,ny,nz, u,v) ---
+  function makeMesh(vertsArray) {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertsArray), gl.STATIC_DRAW);
+    return { buf, count: vertsArray.length / 8 };
+  }
 
-  const cubeBuf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, CUBE_VERTS, gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(loc.aPos);
-  gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 24, 0);
-  gl.enableVertexAttribArray(loc.aNorm);
-  gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 24, 12);
+  function buildCubeMesh() {
+    const f = [
+      // +Z
+      [-0.5,-0.5, 0.5, 0,0,1, 0,1], [ 0.5,-0.5, 0.5, 0,0,1, 1,1], [ 0.5, 0.5, 0.5, 0,0,1, 1,0],
+      [-0.5,-0.5, 0.5, 0,0,1, 0,1], [ 0.5, 0.5, 0.5, 0,0,1, 1,0], [-0.5, 0.5, 0.5, 0,0,1, 0,0],
+      // -Z
+      [ 0.5,-0.5,-0.5, 0,0,-1, 0,1], [-0.5,-0.5,-0.5, 0,0,-1, 1,1], [-0.5, 0.5,-0.5, 0,0,-1, 1,0],
+      [ 0.5,-0.5,-0.5, 0,0,-1, 0,1], [-0.5, 0.5,-0.5, 0,0,-1, 1,0], [ 0.5, 0.5,-0.5, 0,0,-1, 0,0],
+      // +X (screen front face for TV & Wall Tablet!)
+      [ 0.5,-0.5, 0.5, 1,0,0, 0,1], [ 0.5,-0.5,-0.5, 1,0,0, 1,1], [ 0.5, 0.5,-0.5, 1,0,0, 1,0],
+      [ 0.5,-0.5, 0.5, 1,0,0, 0,1], [ 0.5, 0.5,-0.5, 1,0,0, 1,0], [ 0.5, 0.5, 0.5, 1,0,0, 0,0],
+      // -X
+      [-0.5,-0.5,-0.5,-1,0,0, 0,1], [-0.5,-0.5, 0.5,-1,0,0, 1,1], [-0.5, 0.5, 0.5,-1,0,0, 1,0],
+      [-0.5,-0.5,-0.5,-1,0,0, 0,1], [-0.5, 0.5, 0.5,-1,0,0, 1,0], [-0.5, 0.5,-0.5,-1,0,0, 0,0],
+      // +Y
+      [-0.5, 0.5, 0.5, 0,1,0, 0,1], [ 0.5, 0.5, 0.5, 0,1,0, 1,1], [ 0.5, 0.5,-0.5, 0,1,0, 1,0],
+      [-0.5, 0.5, 0.5, 0,1,0, 0,1], [ 0.5, 0.5,-0.5, 0,1,0, 1,0], [-0.5, 0.5,-0.5, 0,1,0, 0,0],
+      // -Y
+      [-0.5,-0.5,-0.5, 0,-1,0, 0,1], [ 0.5,-0.5,-0.5, 0,-1,0, 1,1], [ 0.5,-0.5, 0.5, 0,-1,0, 1,0],
+      [-0.5,-0.5,-0.5, 0,-1,0, 0,1], [ 0.5,-0.5, 0.5, 0,-1,0, 1,0], [-0.5,-0.5, 0.5, 0,-1,0, 0,0]
+    ];
+    return makeMesh(f.flat());
+  }
+
+  function buildCylinderMesh(segs = 20) {
+    const v = [];
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      // Side quad
+      v.push(
+        c0*0.5,-0.5,s0*0.5, c0,0,s0, 0,0,  c1*0.5,-0.5,s1*0.5, c1,0,s1, 1,0,  c1*0.5, 0.5,s1*0.5, c1,0,s1, 1,1,
+        c0*0.5,-0.5,s0*0.5, c0,0,s0, 0,0,  c1*0.5, 0.5,s1*0.5, c1,0,s1, 1,1,  c0*0.5, 0.5,s0*0.5, c0,0,s0, 0,1
+      );
+      // Top cap
+      v.push(0,0.5,0, 0,1,0, 0.5,0.5,  c1*0.5,0.5,s1*0.5, 0,1,0, 1,1,  c0*0.5,0.5,s0*0.5, 0,1,0, 0,1);
+      // Bottom cap
+      v.push(0,-0.5,0, 0,-1,0, 0.5,0.5, c0*0.5,-0.5,s0*0.5, 0,-1,0, 0,0, c1*0.5,-0.5,s1*0.5, 0,-1,0, 1,0);
+    }
+    return makeMesh(v);
+  }
+
+  function buildSphereMesh(lat = 10, lon = 14) {
+    const v = [];
+    for (let y = 0; y < lat; y++) {
+      const t0 = (y / lat) * Math.PI, t1 = ((y + 1) / lat) * Math.PI;
+      for (let x = 0; x < lon; x++) {
+        const p0 = (x / lon) * Math.PI * 2, p1 = ((x + 1) / lon) * Math.PI * 2;
+        const pt = (t, p) => [Math.sin(t)*Math.cos(p), Math.cos(t), Math.sin(t)*Math.sin(p)];
+        const a = pt(t0, p0), b = pt(t1, p0), c = pt(t1, p1), d = pt(t0, p1);
+        const push = (q) => v.push(q[0]*0.5, q[1]*0.5, q[2]*0.5, q[0], q[1], q[2], 0, 0);
+        push(a); push(b); push(c); push(a); push(c); push(d);
+      }
+    }
+    return makeMesh(v);
+  }
+
+  const MESH = { box: buildCubeMesh(), cyl: buildCylinderMesh(20), sph: buildSphereMesh(10, 14) };
+
+  // Dynamic WebGL Textures for the 3D Smart TV Screen & 3D Wall Tablet Screen!
+  function createDynTex(w, h) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return { cv, ctx, tex };
+  }
+  const tvScreenTex = createDynTex(256, 144);
+  const tabletScreenTex = createDynTex(192, 128);
+
+  function updateDynamicScreenTextures() {
+    // 1. Live Smart TV Dashboard Texture (rendered directly onto the 3D Smart TV!)
+    const tc = tvScreenTex.ctx;
+    tc.fillStyle = '#091120'; tc.fillRect(0, 0, 256, 144);
+    tc.fillStyle = '#0ea5e9'; tc.fillRect(0, 0, 256, 20);
+    tc.fillStyle = '#fff'; tc.font = 'bold 10px Segoe UI'; tc.fillText('Home Assistant • Cameras & Living', 8, 13);
+    // Mini CAM01 & CAM02 preview cards on TV!
+    const br = getRoomBrightness(ROOMS[0]);
+    const lum = Math.floor(24 + br * 68);
+    [8, 132].forEach((x, i) => {
+      tc.fillStyle = `rgb(${lum},${lum+10},${lum+24})`; tc.fillRect(x, 28, 116, 62);
+      tc.strokeStyle = '#38bdf8'; tc.strokeRect(x, 28, 116, 62);
+      tc.fillStyle = '#fff'; tc.font = 'bold 9px monospace'; tc.fillText(i === 0 ? 'CAM01 ● LIVE' : 'CAM02 ● LIVE', x + 6, 40);
+      tc.fillStyle = br > 0.2 ? '#fbbf24' : '#38bdf8';
+      tc.beginPath(); tc.arc(x + 58, 62, 14, 0, Math.PI*2); tc.fill();
+    });
+    // Room status tiles across bottom of TV
+    ROOMS.slice(0, 4).forEach((r, i) => {
+      const lit = r.relays.some(x => x.on);
+      tc.fillStyle = lit ? 'rgba(251,191,36,0.35)' : '#1e293b';
+      tc.fillRect(8 + i * 62, 98, 56, 36);
+      tc.fillStyle = lit ? '#fef08a' : '#94a3b8'; tc.font = 'bold 8.5px Segoe UI';
+      tc.fillText(r.name.split(' ')[0], 12 + i * 62, 114);
+      tc.fillText(`${r.relays.filter(x=>x.on).length}/${r.relays.length}`, 12 + i * 62, 127);
+    });
+    gl.bindTexture(gl.TEXTURE_2D, tvScreenTex.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tvScreenTex.cv);
+
+    // 2. Live Wall Tablet Dashboard Texture (rendered directly onto the 3D Wall Tablet!)
+    const wc = tabletScreenTex.ctx;
+    wc.fillStyle = '#070e1d'; wc.fillRect(0, 0, 192, 128);
+    wc.fillStyle = '#6366f1'; wc.fillRect(0, 0, 192, 18);
+    wc.fillStyle = '#fff'; wc.font = 'bold 9.5px Segoe UI'; wc.fillText('HOME CONTROL TABLET', 8, 12);
+    ROOMS.forEach((r, i) => {
+      const col = i % 4, row = Math.floor(i / 4);
+      const lit = r.relays.some(x => x.on);
+      const x = 6 + col * 46, y = 24 + row * 48;
+      wc.fillStyle = lit ? '#d97706' : '#1e293b';
+      wc.fillRect(x, y, 42, 42);
+      wc.fillStyle = '#fff'; wc.font = 'bold 8px Segoe UI';
+      wc.fillText(r.name.split(' ')[0].slice(0, 6), x + 4, y + 18);
+      wc.fillStyle = lit ? '#fef08a' : '#94a3b8';
+      wc.fillText(`${r.relays.filter(x=>x.on).length}/${r.relays.length}`, x + 4, y + 32);
+    });
+    gl.bindTexture(gl.TEXTURE_2D, tabletScreenTex.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tabletScreenTex.cv);
+  }
 
   function mat4Perspective(fovRad, aspect, near, far) {
     const f = 1.0 / Math.tan(fovRad / 2), nf = 1 / (near - far);
@@ -1074,228 +1041,278 @@
       out[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
     return out;
   }
-  function mat4TranslateScale(tx, ty, tz, sx, sy, sz) {
-    return new Float32Array([sx,0,0,0, 0,sy,0,0, 0,0,sz,0, tx,ty,tz,1]);
-  }
+  function mat4TS(tx, ty, tz, sx, sy, sz) { return new Float32Array([sx,0,0,0, 0,sy,0,0, 0,0,sz,0, tx,ty,tz,1]); }
 
   /* ============================================================================
-     4. REALISTIC 3D ARCHITECTURAL APARTMENT, FURNITURE, WALL SWITCHES & ESP32 PANEL
+     4. REALISTIC 3D APARTMENT SCENE (CURVED FURNITURE, CHANDELIERS, CURTAINS, 3D WALL SWITCHES)
      ============================================================================ */
-  const staticBoxes = [];
+  const staticObjs = [];
   const dynamicFixtures = [];
+  const wallSwitchLEDs = [];
 
-  function addBox(x, y, z, w, h, d, color, emissive = [0,0,0], shininess = 28, matType = 0) {
-    staticBoxes.push({ x, y, z, w, h, d, color, emissive, shininess, matType });
+  function addObj(mesh, x, y, z, w, h, d, color, emissive = [0,0,0], shininess = 32, matType = 0, tex = null) {
+    staticObjs.push({ mesh, x, y, z, w, h, d, color, emissive, shininess, matType, tex });
   }
-  function addWall(x1, z1, x2, z2, h = 2.48, thick = 0.16, color = [0.82, 0.81, 0.79]) {
+  const addBox = (x,y,z,w,h,d,c,e=[0,0,0],sh=28,m=0,tex=null) => addObj('box',x,y,z,w,h,d,c,e,sh,m,tex);
+  const addCyl = (x,y,z,r,h,c,e=[0,0,0],sh=36,m=0) => addObj('cyl',x,y,z,r*2,h,r*2,c,e,sh,m);
+  const addSph = (x,y,z,rx,ry,rz,c,e=[0,0,0],sh=36,m=0) => addObj('sph',x,y,z,rx*2,ry*2,rz*2,c,e,sh,m);
+
+  function addWall(x1, z1, x2, z2, h = 2.50, thick = 0.16, color = [0.85, 0.84, 0.81]) {
     const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
     const dx = Math.abs(x2 - x1), dz = Math.abs(z2 - z1);
     const w = dx >= dz ? Math.max(dx, thick) : thick;
     const d = dz > dx ? Math.max(dz, thick) : thick;
     addBox(cx, h / 2, cz, w, h, d, color, [0,0,0], 14, 0);
-    // Warm architectural wood baseboard trim along bottom of wall
-    addBox(cx, 0.06, cz, w + 0.02, 0.12, d + 0.02, [0.34, 0.28, 0.22], [0,0,0], 22, 0);
+    // Luxury walnut wood baseboard + top wall cap
+    addBox(cx, 0.055, cz, w + 0.02, 0.11, d + 0.02, [0.34, 0.26, 0.19], [0,0,0], 26, 1);
+    addBox(cx, h + 0.015, cz, w + 0.01, 0.03, d + 0.01, [0.58, 0.62, 0.68], [0,0,0], 24, 0);
   }
+
   function addPlant(x, z) {
-    addBox(x, 0.18, z, 0.34, 0.36, 0.34, [0.58, 0.38, 0.28], [0,0,0], 20, 0); // Terracotta pot
-    addBox(x, 0.56, z, 0.44, 0.48, 0.44, [0.16, 0.44, 0.22], [0,0,0], 12, 0); // Foliage
-    addBox(x + 0.08, 0.82, z - 0.06, 0.32, 0.32, 0.32, [0.20, 0.52, 0.26], [0,0,0], 12, 0);
+    addCyl(x, 0.20, z, 0.20, 0.40, [0.68, 0.56, 0.46], [0,0,0], 28, 3); // Ceramic planter
+    addCyl(x, 0.39, z, 0.17, 0.04, [0.22, 0.16, 0.11]); // Soil
+    addSph(x, 0.62, z, 0.24, 0.28, 0.24, [0.16, 0.44, 0.22], [0,0,0], 10, 5);
+    addSph(x + 0.12, 0.78, z - 0.08, 0.18, 0.22, 0.18, [0.22, 0.54, 0.28], [0,0,0], 10, 5);
+    addSph(x - 0.10, 0.84, z + 0.08, 0.16, 0.20, 0.16, [0.19, 0.48, 0.24], [0,0,0], 10, 5);
   }
-  function addFixture(roomId, relayId, x, y, z, w, h, d, onColor, offColor = [0.38, 0.40, 0.46]) {
-    dynamicFixtures.push({ roomId, relayId, x, y, z, w, h, d, onColor, offColor });
+
+  function addChair(x, z, faceZ) {
+    const col = [0.36, 0.33, 0.35], leg = [0.20, 0.16, 0.13];
+    addBox(x, 0.42, z, 0.44, 0.08, 0.44, col, [0,0,0], 10, 5);
+    addBox(x, 0.68, z + faceZ * 0.19, 0.44, 0.46, 0.07, col, [0,0,0], 10, 5);
+    [[-0.17,-0.17],[0.17,-0.17],[-0.17,0.17],[0.17,0.17]].forEach(([dx,dz]) => addCyl(x+dx, 0.20, z+dz, 0.022, 0.40, leg, [0,0,0], 30, 6));
+  }
+
+  function addCurtain(x1, x2, z) {
+    const steps = Math.max(4, Math.floor(Math.abs(x2 - x1) * 3));
+    for (let i = 0; i <= steps; i++) {
+      const fx = x1 + ((x2 - x1) * i) / steps;
+      const wave = (i % 2 === 0 ? 0.04 : -0.04);
+      addCyl(fx, 1.24, z + wave, 0.08, 2.08, [0.84, 0.82, 0.78], [0,0,0], 8, 5);
+    }
+  }
+
+  function addChandelier(roomId, relayId, x, y, z, radius) {
+    addCyl(x, y + 0.18, z, 0.022, 0.34, [0.80, 0.66, 0.34], [0,0,0], 85, 6); // Brass downrod
+    addCyl(x, y + 0.34, z, 0.12, 0.04, [0.80, 0.66, 0.34], [0,0,0], 85, 6);  // Ceiling canopy
+    addCyl(x, y, z, radius * 0.55, 0.035, [0.82, 0.68, 0.36], [0,0,0], 90, 6);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      addFixture('sph', roomId, relayId, x + Math.cos(a)*radius, y - 0.04, z + Math.sin(a)*radius, 0.18, 0.18, 0.18, [1.65, 1.28, 0.64]);
+    }
+  }
+
+  function addFixture(mesh, roomId, relayId, x, y, z, w, h, d, onColor, offColor = [0.42, 0.44, 0.50]) {
+    dynamicFixtures.push({ mesh, roomId, relayId, x, y, z, w, h, d, onColor, offColor });
   }
 
   function buildApartment() {
-    // Sleek Architectural Concrete Plinth + Exterior Ground
-    addBox(0, -0.24, 0, 18.2, 0.40, 13.4, [0.10, 0.13, 0.19], [0,0,0], 18, 0);
-    // Front Balcony Deck with porcelain tiles & modern glass balustrade
-    addBox(-1.6, -0.02, 6.1, 13.0, 0.10, 1.25, [0.28, 0.30, 0.34], [0,0,0], 32, 2);
-    addBox(-1.6, 0.48, 6.68, 13.0, 0.90, 0.06, [0.28, 0.48, 0.68], [0.02,0.04,0.08], 96, 4);
-    addBox(-1.6, 0.94, 6.68, 13.0, 0.05, 0.09, [0.55, 0.58, 0.64], [0,0,0], 70, 0); // Aluminum top rail
+    // Exterior Architectural Plinth & Terrace Deck
+    addBox(0, -0.26, 0, 18.6, 0.42, 13.8, [0.09, 0.12, 0.18], [0,0,0], 18, 0);
+    addBox(-1.6, -0.02, 6.18, 13.2, 0.10, 1.38, [0.30, 0.32, 0.36], [0,0,0], 40, 2);
+    addBox(-1.6, 0.48, 6.82, 13.2, 0.90, 0.05, [0.30, 0.50, 0.72], [0.02,0.04,0.08], 96, 4);
+    addBox(-1.6, 0.95, 6.82, 13.2, 0.045, 0.08, [0.76, 0.79, 0.84], [0,0,0], 90, 6);
+    // Balcony Outdoor Lounge Chairs + Coffee Table
+    addCyl(-4.8, 0.25, 6.15, 0.28, 0.44, [0.34, 0.30, 0.26], [0,0,0], 18, 5);
+    addCyl(-3.6, 0.25, 6.15, 0.28, 0.44, [0.34, 0.30, 0.26], [0,0,0], 18, 5);
+    addCyl(-4.2, 0.22, 6.15, 0.24, 0.38, [0.78, 0.78, 0.80], [0,0,0], 60, 3);
 
-    // Room Floors (realistic hardwood parquet in living/dining/bedrooms, ceramic tile in kitchen/bath/corridor)
+    // Individual Room Floors
     ROOMS.forEach(r => {
-      const cx = (r.bounds.x1 + r.bounds.x2) / 2, cz = (r.bounds.z1 + r.bounds.z2) / 2;
-      addBox(cx, 0.0, cz, (r.bounds.x2 - r.bounds.x1) - 0.04, 0.08, (r.bounds.z2 - r.bounds.z1) - 0.04, r.floorColor, [0,0,0], 36, r.floorMat);
+      const cx = (r.bounds.x1 + r.bounds.x2)/2, cz = (r.bounds.z1 + r.bounds.z2)/2;
+      addBox(cx, 0.0, cz, (r.bounds.x2-r.bounds.x1)-0.04, 0.08, (r.bounds.z2-r.bounds.z1)-0.04, r.floorColor, [0,0,0], 44, r.floorMat);
     });
 
-    // Outer & Interior Walls (warm luxury off-white interior, architectural slate exterior)
-    const wallCol = [0.83, 0.82, 0.79];
-    const outerCol = [0.66, 0.70, 0.76];
+    // Outer & Interior Walls
+    const wallCol = [0.86, 0.85, 0.82], outerCol = [0.68, 0.72, 0.78];
     addWall(-8.0, -5.5, 8.0, -5.5, 2.58, 0.20, outerCol);
     addWall(-8.0, -5.5, -8.0, 5.5, 2.58, 0.20, outerCol);
     addWall(8.0, -5.5, 8.0, 5.5, 2.58, 0.20, outerCol);
-    // Cutaway front window sill + modern glass panes along front terrace
-    addWall(-8.0, 5.5, 8.0, 5.5, 0.48, 0.18, outerCol);
-    addBox(-4.75, 1.35, 5.5, 5.8, 1.65, 0.05, [0.22, 0.36, 0.52], [0.01,0.02,0.04], 90, 4);
-    addBox(1.25, 1.35, 5.5, 4.8, 1.65, 0.05, [0.22, 0.36, 0.52], [0.01,0.02,0.04], 90, 4);
+    addWall(-8.0, 5.5, 8.0, 5.5, 0.46, 0.18, outerCol);
+    // Floor-to-ceiling terrace sliding glass & aluminum mullions
+    addBox(-4.75, 1.35, 5.50, 5.8, 1.68, 0.04, [0.24, 0.40, 0.58], [0.01,0.03,0.05], 96, 4);
+    addBox(1.25, 1.35, 5.50, 4.8, 1.68, 0.04, [0.24, 0.40, 0.58], [0.01,0.03,0.05], 96, 4);
+    addCurtain(-7.5, -6.5, 5.26); addCurtain(-2.6, -1.8, 5.26);
+    addCurtain(-1.2, -0.4, 5.26); addCurtain(2.9, 3.7, 5.26);
 
-    // Interior Partitions with clean doorframes
-    addWall(-1.5, 0.5, -1.5, 2.65, 2.40, 0.16, wallCol);
-    addWall(4.0, 0.5, 4.0, 2.80, 2.40, 0.15, wallCol);
-    addWall(-8.0, 0.5, -3.5, 0.5, 2.40, 0.15, wallCol);
-    addWall(1.2, 0.5, 4.0, 0.5, 2.40, 0.15, wallCol);
-    addWall(-8.0, -1.3, -4.6, -1.3, 2.40, 0.15, wallCol);
-    addWall(-3.4, -1.3, -1.2, -1.3, 2.40, 0.15, wallCol);
-    addWall(0.0, -1.3, 2.6, -1.3, 2.40, 0.15, wallCol);
-    addWall(3.8, -1.3, 5.9, -1.3, 2.40, 0.15, wallCol);
-    addWall(7.0, -1.3, 8.0, -1.3, 2.40, 0.15, wallCol);
-    addWall(-3.0, -5.5, -3.0, -1.3, 2.40, 0.15, wallCol);
-    addWall(2.0, -5.5, 2.0, -1.3, 2.40, 0.15, wallCol);
-    addWall(5.5, -5.5, 5.5, -1.3, 2.40, 0.15, wallCol);
+    addWall(-1.5, 0.5, -1.5, 2.65, 2.42, 0.16, wallCol);
+    addWall(4.0, 0.5, 4.0, 2.80, 2.42, 0.15, wallCol);
+    addWall(-8.0, 0.5, -3.5, 0.5, 2.42, 0.15, wallCol);
+    addWall(1.2, 0.5, 4.0, 0.5, 2.42, 0.15, wallCol);
+    addWall(-8.0, -1.3, -4.6, -1.3, 2.42, 0.15, wallCol);
+    addWall(-3.4, -1.3, -1.2, -1.3, 2.42, 0.15, wallCol);
+    addWall(0.0, -1.3, 2.6, -1.3, 2.42, 0.15, wallCol);
+    addWall(3.8, -1.3, 5.9, -1.3, 2.42, 0.15, wallCol);
+    addWall(7.0, -1.3, 8.0, -1.3, 2.42, 0.15, wallCol);
+    addWall(-3.0, -5.5, -3.0, -1.3, 2.42, 0.15, wallCol);
+    addWall(2.0, -5.5, 2.0, -1.3, 2.42, 0.15, wallCol);
+    addWall(5.5, -5.5, 5.5, -1.3, 2.42, 0.15, wallCol);
 
-    /* --- LIVING ROOM (REALISTIC LUXURY INTERIOR) --- */
-    addBox(-4.6, 0.05, 3.1, 3.8, 0.03, 2.9, [0.44, 0.41, 0.38], [0,0,0], 6, 0); // Plush rug
-    // Modern L-Shaped Fabric Sectional Sofa + Throw Pillows
-    addBox(-3.15, 0.28, 3.15, 1.05, 0.44, 3.15, [0.27, 0.32, 0.42], [0,0,0], 10, 0);
-    addBox(-2.72, 0.62, 3.15, 0.24, 0.52, 3.15, [0.22, 0.27, 0.36], [0,0,0], 10, 0);
-    addBox(-4.55, 0.28, 4.30, 2.25, 0.44, 0.98, [0.27, 0.32, 0.42], [0,0,0], 10, 0);
-    addBox(-4.55, 0.62, 4.70, 2.25, 0.52, 0.22, [0.22, 0.27, 0.36], [0,0,0], 10, 0);
-    // Warm Accent Cushions
-    addBox(-2.95, 0.58, 2.2, 0.22, 0.28, 0.36, [0.76, 0.52, 0.28]);
-    addBox(-2.95, 0.58, 3.9, 0.22, 0.28, 0.36, [0.72, 0.68, 0.62]);
-    addBox(-5.1,  0.58, 4.5, 0.38, 0.28, 0.22, [0.76, 0.52, 0.28]);
-    // Marble & Walnut Coffee Table + Smartphone
-    addBox(-4.95, 0.32, 2.95, 1.45, 0.08, 0.92, [0.85, 0.84, 0.82], [0,0,0], 65, 3);
-    addBox(-4.95, 0.16, 2.95, 1.10, 0.26, 0.62, [0.24, 0.18, 0.13]);
-    addBox(-4.45, 0.38, 3.05, 0.14, 0.03, 0.24, [0.12, 0.22, 0.38], [0.08, 0.24, 0.45], 90, 4); // Smartphone on table
-    // Feature Wood-Slat TV Wall Panel + Floating Media Console
-    addBox(-7.84, 1.38, 3.0, 0.06, 2.1, 3.6, [0.32, 0.24, 0.17], [0,0,0], 24, 1);
-    addBox(-7.42, 0.32, 3.0, 0.72, 0.48, 3.4, [0.20, 0.17, 0.15], [0,0,0], 45, 3);
-    // Large 4K Smart TV (showing Home Assistant Dashboard)
-    addBox(-7.78, 1.48, 3.0, 0.09, 1.18, 2.12, [0.05, 0.06, 0.08], [0,0,0], 80, 0);
-    addBox(-7.72, 1.48, 3.0, 0.03, 1.06, 1.98, [0.08, 0.18, 0.32], [0.12, 0.30, 0.52], 95, 4);
-    // Alexa Echo Dot Speaker + Plant
-    addBox(-7.35, 0.64, 1.72, 0.24, 0.14, 0.24, [0.14, 0.16, 0.20], [0,0,0], 45, 0);
-    addPlant(-7.25, 4.95);
-    addPlant(-1.95, 4.95);
-    // Cameras CAM01 & CAM02
-    addBox(-7.75, 2.38, 0.75, 0.22, 0.14, 0.16, [0.88, 0.90, 0.94], [0.04,0.08,0.12], 60, 0);
-    addBox(-1.75, 2.38, 5.20, 0.22, 0.14, 0.16, [0.88, 0.90, 0.94], [0.04,0.08,0.12], 60, 0);
+    /* --- LIVING ROOM --- */
+    addBox(-4.65, 0.05, 3.10, 3.9, 0.03, 3.0, [0.54, 0.51, 0.47], [0,0,0], 6, 5); // Plush woven rug
+    // Sectional Sofa with rounded bolsters & accent cushions
+    addBox(-3.12, 0.26, 3.15, 1.06, 0.42, 3.20, [0.30, 0.35, 0.44], [0,0,0], 8, 5);
+    addBox(-2.68, 0.62, 3.15, 0.24, 0.52, 3.20, [0.25, 0.30, 0.38], [0,0,0], 8, 5);
+    addBox(-4.58, 0.26, 4.30, 2.30, 0.42, 1.00, [0.30, 0.35, 0.44], [0,0,0], 8, 5);
+    addBox(-4.58, 0.62, 4.72, 2.30, 0.52, 0.22, [0.25, 0.30, 0.38], [0,0,0], 8, 5);
+    addSph(-2.95, 0.56, 2.15, 0.14, 0.18, 0.22, [0.80, 0.54, 0.28], [0,0,0], 8, 5);
+    addSph(-2.95, 0.56, 3.95, 0.14, 0.18, 0.22, [0.82, 0.78, 0.72], [0,0,0], 8, 5);
+    addSph(-5.15, 0.56, 4.50, 0.22, 0.18, 0.14, [0.80, 0.54, 0.28], [0,0,0], 8, 5);
+    // Oval Marble Coffee Table with Brass Legs + Smartphone
+    addCyl(-4.95, 0.33, 2.95, 0.66, 0.06, [0.90, 0.89, 0.87], [0,0,0], 78, 3);
+    addCyl(-4.95, 0.16, 2.95, 0.42, 0.28, [0.78, 0.64, 0.34], [0,0,0], 85, 6);
+    addBox(-4.45, 0.38, 3.05, 0.13, 0.025, 0.23, [0.10, 0.22, 0.38], [0.10, 0.28, 0.50], 95, 4);
+    // Luxury Wood-Slat TV Wall + Marble Floating Console
+    addBox(-7.84, 1.38, 3.0, 0.06, 2.16, 3.8, [0.36, 0.26, 0.18], [0,0,0], 28, 1);
+    addBox(-7.40, 0.32, 3.0, 0.72, 0.46, 3.5, [0.22, 0.19, 0.17], [0,0,0], 45, 3);
+    // 4K Smart TV with LIVE Dynamic WebGL Dashboard Texture!
+    addBox(-7.76, 1.48, 3.0, 0.08, 1.22, 2.18, [0.05, 0.06, 0.08], [0,0,0], 85, 6);
+    addBox(-7.70, 1.48, 3.0, 0.02, 1.10, 2.04, [1,1,1], [0,0,0], 90, 0, tvScreenTex);
+    // Round Alexa Echo Dot Speaker + Potted Plants + Framed Art
+    addCyl(-7.32, 0.62, 1.65, 0.13, 0.12, [0.16, 0.18, 0.22], [0,0,0], 45, 5);
+    addPlant(-7.22, 4.92); addPlant(-1.95, 4.92);
+    addBox(-5.6, 1.52, 0.60, 1.45, 0.88, 0.04, [0.18, 0.22, 0.30], [0.02,0.03,0.05], 40, 0); // Framed modern art
+    addBox(-5.6, 1.52, 0.625, 1.32, 0.75, 0.02, [0.76, 0.62, 0.42], [0,0,0], 18, 3);
+    // CAM01 & CAM02 Dome Cameras
+    addSph(-7.74, 2.38, 0.75, 0.11, 0.09, 0.11, [0.90, 0.92, 0.95], [0.04,0.08,0.12], 80, 6);
+    addSph(-1.75, 2.38, 5.20, 0.11, 0.09, 0.11, [0.90, 0.92, 0.95], [0.04,0.08,0.12], 80, 6);
 
-    // Living Room Light Fixtures (with chandelier stem & sleek LED profiles)
-    addBox(-4.75, 2.44, 3.0, 0.06, 0.26, 0.06, [0.78, 0.66, 0.36]); // Chandelier brass rod
-    addFixture('living', 'lr_tv',      -7.82, 1.48, 3.0, 0.05, 1.28, 2.24, [0.35, 0.78, 1.45]);
-    addFixture('living', 'lr_curtain', -4.75, 2.24, 5.36, 5.4, 0.08, 0.10, [1.25, 0.94, 0.48]);
-    addFixture('living', 'lr_chand',   -4.75, 2.26, 3.0, 1.05, 0.16, 1.05, [1.45, 1.12, 0.56]);
-    addFixture('living', 'lr_ceil',    -4.75, 2.44, 1.55, 0.65, 0.07, 0.65, [1.22, 1.15, 0.95]);
-    addFixture('living', 'lr_pendant', -3.25, 2.02, 4.15, 0.28, 0.30, 0.28, [1.35, 0.95, 0.44]);
-    addFixture('living', 'lr_cled',    -4.75, 2.45, 0.66, 5.6, 0.06, 0.09, [1.0, 0.84, 0.52]);
-    addFixture('living', 'lr_wled',    -7.78, 2.28, 3.0, 0.06, 0.08, 4.2,  [1.08, 0.86, 0.48]);
-    addFixture('living', 'lr_spot',    -6.25, 2.44, 4.2, 0.28, 0.07, 0.28, [1.28, 1.18, 0.92]);
-    addFixture('living', 'lr_sconce',  -1.60, 1.72, 2.15, 0.11, 0.32, 0.13, [1.25, 0.90, 0.42]);
+    // Living Room Realistic Light Fixtures
+    addChandelier('living', 'lr_chand', -4.75, 2.18, 3.0, 0.56);
+    addFixture('box', 'living', 'lr_tv',      -7.80, 1.48, 3.0, 0.05, 1.32, 2.30, [0.35, 0.82, 1.55]);
+    addFixture('box', 'living', 'lr_curtain', -4.75, 2.30, 5.36, 5.5, 0.07, 0.09, [1.35, 0.98, 0.50]);
+    addFixture('cyl', 'living', 'lr_ceil',    -4.75, 2.46, 1.55, 0.56, 0.06, 0.56, [1.28, 1.18, 0.95]);
+    addCyl(-3.25, 2.30, 4.15, 0.015, 0.42, [0.80, 0.66, 0.34], [0,0,0], 85, 6);
+    addFixture('sph', 'living', 'lr_pendant', -3.25, 2.02, 4.15, 0.30, 0.30, 0.30, [1.45, 1.02, 0.46]);
+    addFixture('box', 'living', 'lr_cled',    -4.75, 2.46, 0.66, 5.6, 0.05, 0.08, [1.05, 0.88, 0.54]);
+    addFixture('box', 'living', 'lr_wled',    -7.76, 2.32, 3.0, 0.05, 0.07, 4.2,  [1.12, 0.90, 0.50]);
+    addFixture('cyl', 'living', 'lr_spot',    -6.25, 2.46, 4.2, 0.24, 0.05, 0.24, [1.38, 1.24, 0.96]);
+    addFixture('cyl', 'living', 'lr_sconce',  -1.60, 1.72, 2.15, 0.12, 0.34, 0.12, [1.35, 0.95, 0.44]);
 
-    /* --- WALL-MOUNTED TABLET + CENTRAL HOME ASSISTANT SERVER & WI-FI ROUTER --- */
-    // Wall-Mounted Control Tablet on divider wall
-    addBox(-1.39, 1.55, 1.25, 0.06, 0.44, 0.64, [0.08, 0.10, 0.14], [0,0,0], 65, 0);
-    addBox(-1.35, 1.55, 1.25, 0.03, 0.37, 0.56, [0.10, 0.25, 0.44], [0.18, 0.50, 0.85], 95, 4);
-    // Central Home Assistant Server + Local Wi-Fi Router Rack (all 8 room ESP32-C3 units connect here!)
-    addBox(-1.75, 1.32, -0.40, 0.64, 0.84, 0.32, [0.11, 0.14, 0.21], [0.02, 0.07, 0.14], 55, 0);
-    addBox(-1.75, 1.54, -0.23, 0.46, 0.09, 0.04, [0.12, 0.85, 0.45], [0.12, 0.95, 0.48], 80, 0); // HA Server LED
-    addBox(-1.75, 1.34, -0.23, 0.46, 0.08, 0.04, [0.14, 0.65, 0.98], [0.14, 0.68, 0.98], 80, 0); // Local Wi-Fi Router LED
+    /* --- WALL-MOUNTED TABLET (LIVE TEXTURE!) + CENTRAL HOME ASSISTANT SERVER --- */
+    addBox(-1.39, 1.55, 1.48, 0.05, 0.46, 0.66, [0.06, 0.08, 0.12], [0,0,0], 85, 6);
+    addBox(-1.35, 1.55, 1.48, 0.02, 0.39, 0.58, [1,1,1], [0,0,0], 90, 0, tabletScreenTex);
+    // Central Home Assistant Server + Local Wi-Fi Router Rack
+    addBox(-1.75, 1.32, -0.40, 0.64, 0.84, 0.32, [0.10, 0.13, 0.20], [0.02, 0.07, 0.14], 65, 6);
+    addBox(-1.75, 1.54, -0.23, 0.46, 0.08, 0.04, [0.12, 0.88, 0.48], [0.14, 0.98, 0.50], 85, 0);
+    addBox(-1.75, 1.34, -0.23, 0.46, 0.07, 0.04, [0.14, 0.68, 0.98], [0.16, 0.72, 1.0], 85, 0);
 
     /* --- DINING ROOM --- */
-    addBox(1.25, 0.44, 3.0, 2.45, 0.09, 1.22, [0.42, 0.30, 0.20], [0,0,0], 55, 1);
-    addBox(0.35, 0.21, 3.0, 0.12, 0.42, 0.88, [0.18, 0.16, 0.16]);
-    addBox(2.15, 0.21, 3.0, 0.12, 0.42, 0.88, [0.18, 0.16, 0.16]);
-    for (let i = 0; i < 3; i++) {
-      const cx = 0.45 + i * 0.80;
-      addBox(cx, 0.26, 2.15, 0.44, 0.46, 0.44, [0.34, 0.32, 0.36]);
-      addBox(cx, 0.26, 3.85, 0.44, 0.46, 0.44, [0.34, 0.32, 0.36]);
-    }
+    addBox(1.25, 0.74, 3.0, 2.50, 0.07, 1.24, [0.46, 0.33, 0.22], [0,0,0], 55, 1); // Dining Table
+    [0.30, 2.20].forEach(lx => { addCyl(lx, 0.36, 2.65, 0.045, 0.72, [0.18,0.16,0.16], [0,0,0], 70, 6); addCyl(lx, 0.36, 3.35, 0.045, 0.72, [0.18,0.16,0.16], [0,0,0], 70, 6); });
+    for (let i = 0; i < 3; i++) { addChair(0.45 + i*0.80, 2.15, -1); addChair(0.45 + i*0.80, 3.85, 1); }
     addPlant(3.45, 4.90);
-    addFixture('dining', 'dr_chand',   1.25, 2.24, 3.0, 1.28, 0.15, 0.34, [1.45, 1.12, 0.55]);
-    addFixture('dining', 'dr_spot',    0.2,  2.44, 1.5, 0.26, 0.07, 0.26, [1.28, 1.18, 0.92]);
-    addFixture('dining', 'dr_led',     1.25, 2.44, 0.66, 4.2, 0.06, 0.09, [1.02, 0.86, 0.50]);
-    addFixture('dining', 'dr_curtain', 1.25, 2.24, 5.36, 4.4, 0.08, 0.10, [1.2, 0.92, 0.48]);
-    addFixture('dining', 'dr_sconce',  3.88, 1.72, 1.85, 0.11, 0.32, 0.13, [1.25, 0.90, 0.42]);
-    addFixture('dining', 'dr_ent',     2.85, 2.44, 1.1, 0.28, 0.07, 0.28, [1.22, 1.15, 0.95]);
-    addFixture('dining', 'dr_balc',    1.25, 0.86, 6.25, 1.9, 0.08, 0.10, [1.15, 0.96, 0.60]);
+    addChandelier('dining', 'dr_chand', 1.25, 2.18, 3.0, 0.46);
+    addFixture('cyl', 'dining', 'dr_spot',    0.2,  2.46, 1.5, 0.22, 0.05, 0.22, [1.35, 1.22, 0.95]);
+    addFixture('box', 'dining', 'dr_led',     1.25, 2.46, 0.66, 4.2, 0.05, 0.08, [1.05, 0.88, 0.52]);
+    addFixture('box', 'dining', 'dr_curtain', 1.25, 2.30, 5.36, 4.4, 0.07, 0.09, [1.28, 0.95, 0.48]);
+    addFixture('cyl', 'dining', 'dr_sconce',  3.88, 1.72, 1.85, 0.12, 0.34, 0.12, [1.35, 0.94, 0.44]);
+    addFixture('cyl', 'dining', 'dr_ent',     2.85, 2.46, 1.1, 0.24, 0.05, 0.24, [1.28, 1.20, 0.98]);
+    addFixture('box', 'dining', 'dr_balc',    1.25, 0.88, 6.25, 1.9, 0.07, 0.09, [1.18, 0.98, 0.60]);
 
-    /* --- KITCHEN (MARBLE COUNTERS, ISLAND, APPLIANCES) --- */
-    addBox(6.0, 0.44, 0.95, 3.6, 0.84, 0.74, [0.24, 0.27, 0.33], [0,0,0], 32, 0);
-    addBox(6.0, 0.89, 0.95, 3.64, 0.07, 0.78, [0.88, 0.88, 0.90], [0,0,0], 70, 3); // Marble countertop
-    addBox(7.52, 0.44, 3.1, 0.74, 0.84, 3.8, [0.24, 0.27, 0.33], [0,0,0], 32, 0);
-    addBox(7.52, 0.89, 3.1, 0.78, 0.07, 3.84, [0.88, 0.88, 0.90], [0,0,0], 70, 3);
-    addBox(7.55, 1.88, 3.1, 0.46, 0.76, 3.3, [0.34, 0.38, 0.45], [0,0,0], 40, 0); // Upper cabinets
-    addBox(5.55, 0.44, 3.55, 1.65, 0.84, 0.86, [0.22, 0.25, 0.31], [0,0,0], 35, 0);
-    addBox(5.55, 0.89, 3.55, 1.72, 0.07, 0.92, [0.86, 0.86, 0.88], [0,0,0], 75, 3); // Island marble top
-    addBox(4.58, 1.05, 0.95, 0.76, 2.02, 0.74, [0.72, 0.75, 0.80], [0,0,0], 85, 0); // Stainless steel fridge
-    addFixture('kitchen', 'kt_spot',  6.0,  2.44, 3.0, 0.38, 0.07, 0.38, [1.35, 1.30, 1.15]);
-    addFixture('kitchen', 'kt_under', 7.36, 1.46, 3.1, 0.07, 0.05, 3.2,  [1.25, 1.15, 0.86]);
-    addFixture('kitchen', 'kt_led1',  6.0,  2.44, 1.2, 3.2,  0.06, 0.09, [1.15, 1.10, 0.92]);
-    addFixture('kitchen', 'kt_led2',  6.0,  2.44, 4.8, 3.2,  0.06, 0.09, [1.15, 1.10, 0.92]);
+    /* --- KITCHEN (MARBLE COUNTERS, ISLAND, BARSTOOLS, SINK & RANGE HOOD) --- */
+    addBox(6.0, 0.44, 0.95, 3.6, 0.84, 0.74, [0.24, 0.27, 0.34], [0,0,0], 32, 0);
+    addBox(6.0, 0.89, 0.95, 3.64, 0.07, 0.78, [0.91, 0.91, 0.93], [0,0,0], 80, 3);
+    addBox(7.52, 0.44, 3.1, 0.74, 0.84, 3.8, [0.24, 0.27, 0.34], [0,0,0], 32, 0);
+    addBox(7.52, 0.89, 3.1, 0.78, 0.07, 3.84, [0.91, 0.91, 0.93], [0,0,0], 80, 3);
+    addBox(7.55, 1.88, 3.1, 0.46, 0.76, 3.3, [0.34, 0.38, 0.46], [0,0,0], 45, 0);
+    addBox(6.35, 0.94, 0.95, 0.72, 0.03, 0.52, [0.08, 0.09, 0.12], [0,0,0], 95, 4); // Glass induction cooktop
+    addBox(6.35, 1.96, 0.95, 0.78, 0.28, 0.56, [0.74, 0.77, 0.82], [0,0,0], 90, 6); // Stainless range hood
+    addBox(7.50, 0.93, 2.8, 0.44, 0.04, 0.62, [0.72, 0.76, 0.82], [0,0,0], 90, 6);  // Stainless sink
+    addCyl(7.72, 1.10, 2.8, 0.025, 0.30, [0.85, 0.88, 0.92], [0,0,0], 95, 6);       // Chrome faucet
+    addBox(5.55, 0.44, 3.55, 1.65, 0.84, 0.86, [0.22, 0.26, 0.33], [0,0,0], 36, 0);
+    addBox(5.55, 0.89, 3.55, 1.76, 0.07, 0.96, [0.90, 0.90, 0.92], [0,0,0], 82, 3);
+    // 3 Round Barstools at Kitchen Island
+    [5.0, 5.55, 6.1].forEach(bx => { addCyl(bx, 0.62, 4.22, 0.18, 0.06, [0.58,0.42,0.28], [0,0,0], 18, 5); addCyl(bx, 0.31, 4.22, 0.03, 0.60, [0.22,0.24,0.28], [0,0,0], 80, 6); });
+    addBox(4.58, 1.06, 0.95, 0.76, 2.04, 0.74, [0.76, 0.79, 0.84], [0,0,0], 92, 6); // Stainless fridge
+    addFixture('cyl', 'kitchen', 'kt_spot',  6.0,  2.46, 3.0, 0.34, 0.05, 0.34, [1.4, 1.35, 1.2]);
+    addFixture('box', 'kitchen', 'kt_under', 7.36, 1.46, 3.1, 0.06, 0.05, 3.2,  [1.3, 1.2, 0.90]);
+    addFixture('box', 'kitchen', 'kt_led1',  6.0,  2.46, 1.2, 3.2,  0.05, 0.08, [1.2, 1.15, 0.96]);
+    addFixture('box', 'kitchen', 'kt_led2',  6.0,  2.46, 4.8, 3.2,  0.05, 0.08, [1.2, 1.15, 0.96]);
 
     /* --- CORRIDOR --- */
-    addFixture('corridor', 'cr_bspot', 2.45, 2.44, -0.4, 0.26, 0.07, 0.26, [1.28, 1.18, 0.92]);
-    addFixture('corridor', 'cr_bled',  1.85, 2.44, -1.16, 3.4, 0.06, 0.08, [1.0, 0.85, 0.55]);
-    addFixture('corridor', 'cr_kspot', -2.65, 2.44, -0.4, 0.26, 0.07, 0.26, [1.28, 1.18, 0.92]);
-    addFixture('corridor', 'cr_kled',  -2.20, 2.44, 0.36, 3.4,  0.06, 0.08, [1.0, 0.85, 0.55]);
+    addFixture('cyl', 'corridor', 'cr_bspot', 2.45, 2.46, -0.4, 0.22, 0.05, 0.22, [1.35, 1.22, 0.95]);
+    addFixture('box', 'corridor', 'cr_bled',  1.85, 2.46, -1.16, 3.4, 0.05, 0.07, [1.05, 0.88, 0.56]);
+    addFixture('cyl', 'corridor', 'cr_kspot', -2.65, 2.46, -0.4, 0.22, 0.05, 0.22, [1.35, 1.22, 0.95]);
+    addFixture('box', 'corridor', 'cr_kled',  -2.20, 2.46, 0.36, 3.4,  0.05, 0.07, [1.05, 0.88, 0.56]);
 
     /* --- FIRST BEDROOM --- */
-    addBox(-5.6, 0.28, -4.1, 2.15, 0.44, 2.25, [0.34, 0.36, 0.46]);
-    addBox(-5.6, 0.42, -3.7, 2.18, 0.24, 1.45, [0.76, 0.74, 0.72]); // Duvet cover
-    addBox(-5.6, 0.68, -5.24, 2.30, 0.98, 0.18, [0.28, 0.24, 0.28]);
-    addBox(-6.08, 0.58, -4.88, 0.72, 0.16, 0.44, [0.90, 0.90, 0.92]);
-    addBox(-5.12, 0.58, -4.88, 0.72, 0.16, 0.44, [0.90, 0.90, 0.92]);
-    addBox(-7.45, 1.05, -2.8, 0.74, 2.08, 2.25, [0.38, 0.29, 0.22], [0,0,0], 26, 1);
-    addFixture('bed1', 'b1_ceil',  -5.5, 2.44, -3.4, 0.60, 0.07, 0.60, [1.28, 1.15, 0.88]);
-    addFixture('bed1', 'b1_chand', -5.5, 2.22, -4.0, 0.72, 0.16, 0.72, [1.4, 1.08, 0.54]);
-    addFixture('bed1', 'b1_curt',  -5.5, 2.28, -5.32, 4.2, 0.08, 0.10, [1.15, 0.90, 0.48]);
-    addFixture('bed1', 'b1_spot',  -4.0, 2.44, -2.2, 0.26, 0.07, 0.26, [1.28, 1.18, 0.92]);
-    addFixture('bed1', 'b1_lp',    -6.85, 1.56, -4.92, 0.22, 0.26, 0.22, [1.35, 0.94, 0.42]);
-    addFixture('bed1', 'b1_rp',    -4.35, 1.56, -4.92, 0.22, 0.26, 0.22, [1.35, 0.94, 0.42]);
-    addFixture('bed1', 'b1_balc',  -7.82, 1.82, -4.5, 0.10, 0.30, 0.45, [1.12, 0.96, 0.60]);
+    addBox(-5.6, 0.26, -4.1, 2.18, 0.42, 2.26, [0.34, 0.36, 0.46], [0,0,0], 10, 5);
+    addBox(-5.6, 0.42, -3.7, 2.22, 0.24, 1.48, [0.84, 0.82, 0.79], [0,0,0], 8, 5);
+    addBox(-5.6, 0.44, -3.15, 2.24, 0.14, 0.48, [0.64, 0.44, 0.28], [0,0,0], 8, 5); // Warm throw blanket
+    addBox(-5.6, 0.70, -5.24, 2.34, 1.02, 0.18, [0.30, 0.26, 0.30], [0,0,0], 10, 5);
+    addSph(-6.08, 0.58, -4.86, 0.36, 0.12, 0.22, [0.92, 0.92, 0.94], [0,0,0], 8, 5);
+    addSph(-5.12, 0.58, -4.86, 0.36, 0.12, 0.22, [0.92, 0.92, 0.94], [0,0,0], 8, 5);
+    addBox(-6.95, 0.26, -4.95, 0.46, 0.42, 0.42, [0.38, 0.29, 0.22], [0,0,0], 30, 1); // Nightstand L
+    addBox(-4.25, 0.26, -4.95, 0.46, 0.42, 0.42, [0.38, 0.29, 0.22], [0,0,0], 30, 1); // Nightstand R
+    addBox(-7.45, 1.06, -2.8, 0.74, 2.08, 2.26, [0.40, 0.31, 0.23], [0,0,0], 28, 1);
+    addChandelier('bed1', 'b1_chand', -5.5, 2.18, -4.0, 0.42);
+    addFixture('cyl', 'bed1', 'b1_ceil',  -5.5, 2.46, -3.2, 0.50, 0.05, 0.50, [1.3, 1.18, 0.90]);
+    addFixture('box', 'bed1', 'b1_curt',  -5.5, 2.30, -5.32, 4.2, 0.07, 0.09, [1.2, 0.92, 0.48]);
+    addFixture('cyl', 'bed1', 'b1_spot',  -4.0, 2.46, -2.2, 0.22, 0.05, 0.22, [1.32, 1.20, 0.94]);
+    addCyl(-6.95, 2.04, -4.95, 0.012, 0.84, [0.80,0.66,0.34], [0,0,0], 85, 6);
+    addCyl(-4.25, 2.04, -4.95, 0.012, 0.84, [0.80,0.66,0.34], [0,0,0], 85, 6);
+    addFixture('sph', 'bed1', 'b1_lp',    -6.95, 1.56, -4.95, 0.24, 0.26, 0.24, [1.45, 1.0, 0.44]);
+    addFixture('sph', 'bed1', 'b1_rp',    -4.25, 1.56, -4.95, 0.24, 0.26, 0.24, [1.45, 1.0, 0.44]);
+    addFixture('box', 'bed1', 'b1_balc',  -7.82, 1.82, -4.5, 0.10, 0.28, 0.45, [1.15, 0.98, 0.60]);
 
     /* --- SECOND BEDROOM --- */
-    addBox(-0.6, 0.28, -4.2, 1.68, 0.44, 2.12, [0.30, 0.38, 0.46]);
-    addBox(-0.6, 0.42, -3.8, 1.70, 0.22, 1.35, [0.76, 0.78, 0.82]);
-    addBox(-0.6, 0.62, -5.24, 1.78, 0.88, 0.16, [0.24, 0.28, 0.34]);
-    addBox(-2.45, 1.05, -3.2, 0.72, 2.02, 2.02, [0.38, 0.30, 0.22], [0,0,0], 26, 1);
-    addBox(1.32, 0.40, -3.5, 0.72, 0.74, 1.42, [0.40, 0.31, 0.23]);
-    addFixture('bed2', 'b2_ceil',  -0.5, 2.44, -3.4, 0.56, 0.07, 0.56, [1.28, 1.15, 0.88]);
-    addFixture('bed2', 'b2_chand', -0.5, 2.22, -4.0, 0.66, 0.16, 0.66, [1.4, 1.08, 0.54]);
-    addFixture('bed2', 'b2_curt',  -0.5, 2.28, -5.32, 4.0, 0.08, 0.10, [1.15, 0.90, 0.48]);
-    addFixture('bed2', 'b2_spot',   0.8, 2.44, -2.3, 0.26, 0.07, 0.26, [1.28, 1.18, 0.92]);
-    addFixture('bed2', 'b2_balc',  -1.8, 2.12, -5.32, 0.45, 0.18, 0.12, [1.12, 0.96, 0.60]);
+    addBox(-0.6, 0.26, -4.2, 1.70, 0.42, 2.14, [0.30, 0.38, 0.46], [0,0,0], 10, 5);
+    addBox(-0.6, 0.42, -3.8, 1.72, 0.22, 1.38, [0.82, 0.84, 0.88], [0,0,0], 8, 5);
+    addBox(-0.6, 0.64, -5.24, 1.80, 0.90, 0.16, [0.24, 0.28, 0.34], [0,0,0], 10, 5);
+    addSph(-0.6, 0.56, -4.88, 0.42, 0.12, 0.22, [0.92, 0.92, 0.95], [0,0,0], 8, 5);
+    addBox(-2.45, 1.05, -3.2, 0.72, 2.02, 2.02, [0.40, 0.31, 0.23], [0,0,0], 28, 1);
+    addBox(1.32, 0.40, -3.5, 0.72, 0.74, 1.42, [0.42, 0.32, 0.24], [0,0,0], 30, 1);
+    addChandelier('bed2', 'b2_chand', -0.5, 2.18, -4.0, 0.38);
+    addFixture('cyl', 'bed2', 'b2_ceil',  -0.5, 2.46, -3.2, 0.48, 0.05, 0.48, [1.3, 1.18, 0.90]);
+    addFixture('box', 'bed2', 'b2_curt',  -0.5, 2.30, -5.32, 4.0, 0.07, 0.09, [1.2, 0.92, 0.48]);
+    addFixture('cyl', 'bed2', 'b2_spot',   0.8, 2.46, -2.3, 0.22, 0.05, 0.22, [1.32, 1.20, 0.94]);
+    addFixture('box', 'bed2', 'b2_balc',  -1.8, 2.12, -5.32, 0.45, 0.18, 0.12, [1.15, 0.98, 0.60]);
 
     /* --- BATHROOM & TOILET --- */
-    addBox(3.75, 0.42, -5.0, 1.54, 0.78, 0.64, [0.85, 0.87, 0.90], [0,0,0], 70, 3);
-    addBox(3.75, 1.50, -5.36, 1.25, 0.88, 0.04, [0.46, 0.62, 0.76], [0.04,0.08,0.12], 96, 4); // Mirror
-    addBox(4.85, 1.15, -3.2, 1.12, 2.18, 1.52, [0.30, 0.50, 0.66], [0.02,0.05,0.08], 96, 4); // Glass shower
-    addFixture('bathroom', 'ba_spot', 3.4,  2.44, -2.8, 0.28, 0.07, 0.28, [1.3, 1.35, 1.4]);
-    addFixture('bathroom', 'ba_led',  3.75, 2.44, -5.3, 2.6,  0.06, 0.09, [0.90, 1.2, 1.38]);
-    addFixture('bathroom', 'ba_sink', 3.75, 1.52, -5.34, 1.32, 0.07, 0.07, [1.0, 1.3, 1.45]);
-    addFixture('bathroom', 'ba_shsp', 4.85, 2.44, -3.2, 0.28, 0.07, 0.28, [1.25, 1.35, 1.4]);
+    addBox(3.75, 0.42, -5.0, 1.54, 0.78, 0.64, [0.88, 0.90, 0.92], [0,0,0], 78, 3);
+    addCyl(3.75, 0.86, -4.98, 0.24, 0.12, [0.95, 0.96, 0.98], [0,0,0], 90, 3); // Round vessel sink
+    addCyl(3.75, 0.98, -5.22, 0.025, 0.24, [0.85, 0.88, 0.92], [0,0,0], 95, 6);
+    addBox(3.75, 1.52, -5.36, 1.28, 0.90, 0.04, [0.46, 0.64, 0.80], [0.05,0.09,0.14], 96, 4);
+    addBox(4.85, 1.15, -3.2, 1.12, 2.20, 1.52, [0.32, 0.54, 0.72], [0.02,0.05,0.09], 96, 4);
+    addCyl(4.85, 2.22, -3.2, 0.16, 0.04, [0.84, 0.87, 0.92], [0,0,0], 95, 6); // Rain showerhead
+    addFixture('cyl', 'bathroom', 'ba_spot', 3.4,  2.46, -2.8, 0.24, 0.05, 0.24, [1.35, 1.4, 1.45]);
+    addFixture('box', 'bathroom', 'ba_led',  3.75, 2.46, -5.3, 2.6,  0.05, 0.08, [0.95, 1.25, 1.45]);
+    addFixture('box', 'bathroom', 'ba_sink', 3.75, 1.52, -5.34, 1.36, 0.07, 0.06, [1.05, 1.38, 1.55]);
+    addFixture('cyl', 'bathroom', 'ba_shsp', 4.85, 2.46, -3.2, 0.24, 0.05, 0.24, [1.3, 1.4, 1.45]);
 
-    addBox(6.8, 0.26, -4.85, 0.56, 0.48, 0.72, [0.90, 0.92, 0.95], [0,0,0], 75, 3);
-    addBox(7.45, 0.45, -2.7, 0.52, 0.78, 0.75, [0.85, 0.87, 0.90], [0,0,0], 70, 3);
-    addFixture('toilet', 'tl_main', 6.75, 2.44, -3.4, 0.34, 0.07, 0.34, [1.3, 1.3, 1.25]);
+    addCyl(6.80, 0.24, -4.78, 0.24, 0.44, [0.94, 0.95, 0.97], [0,0,0], 85, 3); // Round ceramic toilet
+    addBox(6.80, 0.54, -5.14, 0.46, 0.56, 0.22, [0.94, 0.95, 0.97], [0,0,0], 85, 3);
+    addBox(7.45, 0.45, -2.7, 0.52, 0.78, 0.75, [0.88, 0.90, 0.92], [0,0,0], 78, 3);
+    addFixture('cyl', 'toilet', 'tl_main', 6.75, 2.46, -3.4, 0.30, 0.05, 0.30, [1.35, 1.35, 1.3]);
 
-    /* --- 3D PHYSICAL WALL SWITCH (DEFITER) + SEPARATE ROOM ESP32-C3 MINI & SSR BOX IN EVERY ROOM --- */
+    /* --- 3D LUXURY MANUAL WALL SWITCH (DEFITER) + SEPARATE ROOM ESP32-C3 + SSR BOX IN EVERY ROOM --- */
     ROOMS.forEach(r => {
-      const p = r.wallSwitchPos;
-      const e = r.espPos;
-      // Physical White Manual Wall Switch (Defiter)
-      addBox(p[0], p[1], p[2], 0.15, 0.18, 0.07, [0.92, 0.93, 0.96], [0.10, 0.10, 0.12], 70, 0);
-      // Separate Room ESP32-C3 Mini + Solid-State Relay (SSR) Smart Module Box mounted in that room!
-      addBox(e[0], e[1], e[2], 0.22, 0.24, 0.10, [0.14, 0.18, 0.26], [0.04, 0.14, 0.28], 60, 0);
-      addBox(e[0], e[1] + 0.05, e[2] + 0.045, 0.14, 0.04, 0.02, [0.12, 0.65, 0.98], [0.14, 0.72, 1.0], 80, 0); // ESP32 Wi-Fi LED
-      addBox(e[0], e[1] - 0.04, e[2] + 0.045, 0.15, 0.05, 0.02, [0.98, 0.58, 0.14], [0.95, 0.56, 0.12], 80, 0); // SSR indicator LED
+      const p = r.wallSwitchPos, e = r.espPos;
+      const isX = r.wallSwitchRot === 'X';
+      // 1. Sleek Glass/White Multi-Gang Wall Switch Plate (Defiter) mounted directly on the room's wall!
+      addBox(p[0], p[1], p[2], isX ? 0.06 : 0.26, 0.22, isX ? 0.26 : 0.06, [0.12, 0.14, 0.18], [0,0,0], 90, 4); // Glass bezel
+      addBox(p[0], p[1], p[2], isX ? 0.08 : 0.21, 0.16, isX ? 0.21 : 0.08, [0.94, 0.95, 0.98], [0.12, 0.14, 0.18], 75, 0); // Rocker face
+      wallSwitchLEDs.push({ roomId: r.id, x: p[0], y: p[1], z: p[2], isX });
+
+      // 2. Separate Room ESP32-C3 Mini + Solid-State Relay (SSR) Box right above the switch!
+      addBox(e[0], e[1], e[2], isX ? 0.10 : 0.26, 0.24, isX ? 0.26 : 0.10, [0.13, 0.17, 0.25], [0.04, 0.14, 0.28], 70, 6);
+      addBox(e[0], e[1] + 0.05, e[2], isX ? 0.11 : 0.18, 0.045, isX ? 0.18 : 0.11, [0.12, 0.68, 1.0], [0.16, 0.78, 1.0], 85, 0);
+      addBox(e[0], e[1] - 0.045, e[2], isX ? 0.11 : 0.18, 0.045, isX ? 0.18 : 0.11, [0.98, 0.58, 0.14], [0.95, 0.56, 0.14], 85, 0);
     });
   }
   buildApartment();
 
   /* ============================================================================
-     5. CAMERA & PICKING
+     5. CAMERA, ORBIT & DIRECT CLICK ON 3D WALL SWITCHES OR ROOMS
      ============================================================================ */
   const CAM_PRESETS = {
-    overview: { yaw: 0.40, pitch: 0.72, dist: 25.0, tx: 1.9, ty: 0.3, tz: 0.4 },
-    top:      { yaw: 0.001, pitch: 1.44, dist: 24.0, tx: 1.6, ty: 0.0, tz: 0.0 },
-    living:   { yaw: 0.88, pitch: 0.46, dist: 11.4, tx: -4.4, ty: 1.0, tz: 2.9 },
-    kitchen:  { yaw: -0.62, pitch: 0.54, dist: 11.6, tx: 6.2, ty: 1.0, tz: 2.7 },
-    bedrooms: { yaw: -2.55, pitch: 0.58, dist: 13.6, tx: -2.2, ty: 0.9, tz: -3.4 },
-    hub:      { yaw: 0.28, pitch: 0.44, dist: 8.4,  tx: -1.1, ty: 1.32, tz: 0.2 }
+    overview: { yaw: 0.40, pitch: 0.72, dist: 24.8, tx: 1.9, ty: 0.3, tz: 0.4 },
+    top:      { yaw: 0.001, pitch: 1.44, dist: 23.8, tx: 1.6, ty: 0.0, tz: 0.0 },
+    living:   { yaw: 0.92, pitch: 0.42, dist: 10.6, tx: -4.5, ty: 1.05, tz: 2.9 },
+    kitchen:  { yaw: -0.62, pitch: 0.50, dist: 10.8, tx: 6.1, ty: 1.0, tz: 2.7 },
+    bedrooms: { yaw: -2.55, pitch: 0.56, dist: 13.4, tx: -2.2, ty: 0.9, tz: -3.4 },
+    wallsw:   { yaw: 0.58, pitch: 0.34, dist: 5.8,  tx: -1.62, ty: 1.38, tz: 1.05 } // Close-up of 3D Living Wall Switch + ESP32-C3 + Wall Tablet!
   };
 
   let cam = { ...CAM_PRESETS.overview };
@@ -1311,8 +1328,7 @@
 
   let dragging = false, moved = false, lastX = 0, lastY = 0;
   glCanvas.addEventListener('pointerdown', (e) => {
-    dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
-    autoOrbit = false;
+    dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY; autoOrbit = false;
     glCanvas.setPointerCapture(e.pointerId);
   });
   glCanvas.addEventListener('pointermove', (e) => {
@@ -1321,15 +1337,15 @@
     if (Math.hypot(dx, dy) > 4) moved = true;
     lastX = e.clientX; lastY = e.clientY;
     camTarget.yaw -= dx * 0.007;
-    camTarget.pitch = Math.max(0.18, Math.min(1.48, camTarget.pitch + dy * 0.007));
+    camTarget.pitch = Math.max(0.16, Math.min(1.48, camTarget.pitch + dy * 0.007));
   });
   glCanvas.addEventListener('pointerup', (e) => {
     dragging = false;
-    if (!moved) pickRoomAt(e.clientX, e.clientY);
+    if (!moved) handleCanvasClick(e.clientX, e.clientY);
   });
   glCanvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    camTarget.dist = Math.max(6.5, Math.min(31, camTarget.dist + e.deltaY * 0.012));
+    camTarget.dist = Math.max(4.6, Math.min(31, camTarget.dist + e.deltaY * 0.012));
   }, { passive: false });
 
   function projectToScreen(wx, wy, wz) {
@@ -1340,12 +1356,24 @@
     return { x: (x/w * 0.5 + 0.5) * hudCanvas.width, y: (-y/w * 0.5 + 0.5) * hudCanvas.height, w };
   }
 
-  function pickRoomAt(clientX, clientY) {
+  // Click either a 3D Room Wall Switch 🔘 (flips physical Defiter switch live!) OR a Room!
+  function handleCanvasClick(clientX, clientY) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const px = clientX * dpr, py = clientY * dpr;
+
+    // 1. Check direct click on any room's 3D Wall Switch button first!
+    for (let i = 0; i < wallSwitchHitZones.length; i++) {
+      const hz = wallSwitchHitZones[i];
+      if (Math.hypot(hz.x - px, hz.y - py) < 22 * dpr) {
+        flipManualWallSwitch(hz.roomId);
+        return;
+      }
+    }
+
+    // 2. Otherwise select clicked room
     let best = null, bestD = 90 * dpr;
     ROOMS.forEach(r => {
-      const sp = projectToScreen((r.bounds.x1 + r.bounds.x2)/2, 0.75, (r.bounds.z1 + r.bounds.z2)/2);
+      const sp = projectToScreen((r.bounds.x1+r.bounds.x2)/2, 0.72, (r.bounds.z1+r.bounds.z2)/2);
       if (!sp) return;
       const d = Math.hypot(sp.x - px, sp.y - py);
       if (d < bestD) { bestD = d; best = r; }
@@ -1358,14 +1386,13 @@
   }
 
   /* ============================================================================
-     6. RENDER LOOP (WEBGL 3D + 2D HUD + LIVE DEFITER CIRCUIT CANVAS + CAMERAS)
+     6. RENDER LOOP
      ============================================================================ */
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.floor(window.innerWidth * dpr), h = Math.floor(window.innerHeight * dpr);
     if (glCanvas.width !== w || glCanvas.height !== h) {
-      glCanvas.width = hudCanvas.width = w;
-      glCanvas.height = hudCanvas.height = h;
+      glCanvas.width = hudCanvas.width = w; glCanvas.height = hudCanvas.height = h;
       gl.viewport(0, 0, w, h);
     }
   }
@@ -1374,24 +1401,49 @@
 
   const lightPosFlat = new Float32Array(24);
   const lightColFlat = new Float32Array(24);
+  const lightBoxFlat = new Float32Array(32);
+  ROOMS.forEach((r, i) => {
+    lightBoxFlat[i*4+0] = r.bounds.x1; lightBoxFlat[i*4+1] = r.bounds.z1;
+    lightBoxFlat[i*4+2] = r.bounds.x2; lightBoxFlat[i*4+3] = r.bounds.z2;
+  });
   const smoothRoomGlow = ROOMS.map(() => 0.5);
 
-  function drawCube(x, y, z, w, h, d, color, emissive, shininess, matType, vp) {
-    gl.uniformMatrix4fv(loc.uModel, false, mat4TranslateScale(x, y, z, w, h, d));
+  let boundMesh = null;
+  function bindMesh(name) {
+    if (boundMesh === name) return;
+    boundMesh = name;
+    gl.bindBuffer(gl.ARRAY_BUFFER, MESH[name].buf);
+    gl.enableVertexAttribArray(loc.aPos);  gl.vertexAttribPointer(loc.aPos,  3, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 32, 12);
+    gl.enableVertexAttribArray(loc.aUV);   gl.vertexAttribPointer(loc.aUV,   2, gl.FLOAT, false, 32, 24);
+  }
+
+  function drawShape(mesh, x, y, z, w, h, d, color, emissive, shininess, matType, vp, tex = null) {
+    bindMesh(mesh);
+    gl.uniformMatrix4fv(loc.uModel, false, mat4TS(x, y, z, w, h, d));
     gl.uniformMatrix4fv(loc.uMVP, false, vp);
     gl.uniform3fv(loc.uColor, color);
     gl.uniform3fv(loc.uEmissive, emissive);
     gl.uniform1f(loc.uShininess, shininess);
     gl.uniform1f(loc.uMatType, matType);
-    gl.drawArrays(gl.TRIANGLES, 0, 36);
+    if (tex) {
+      gl.uniform1f(loc.uUseTex, 1.0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex.tex);
+      gl.uniform1i(loc.uTex, 0);
+    } else {
+      gl.uniform1f(loc.uUseTex, 0.0);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, MESH[mesh].count);
   }
 
-  let prevTime = performance.now();
+  let prevTime = performance.now(), lastTexUpdate = 0;
   function frame(now) {
     const dt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
     resize();
 
+    if (now - lastTexUpdate > 250) { updateDynamicScreenTextures(); lastTexUpdate = now; }
     if (autoOrbit) camTarget.yaw += dt * 0.20;
     const ease = 1 - Math.exp(-dt * 5.2);
     cam.yaw += (camTarget.yaw - cam.yaw) * ease;
@@ -1410,13 +1462,13 @@
     lastVP = vp;
 
     if (isDayMode) {
-      gl.clearColor(0.11, 0.16, 0.26, 1.0);
-      gl.uniform3fv(loc.uAmbient, [0.46, 0.50, 0.58]);
-      gl.uniform3fv(loc.uSunColor, [0.52, 0.49, 0.46]);
+      gl.clearColor(0.11, 0.17, 0.28, 1.0);
+      gl.uniform3fv(loc.uAmbient, [0.48, 0.52, 0.60]);
+      gl.uniform3fv(loc.uSunColor, [0.56, 0.52, 0.48]);
     } else {
-      gl.clearColor(0.025, 0.042, 0.088, 1.0);
-      gl.uniform3fv(loc.uAmbient, [0.14, 0.17, 0.25]);
-      gl.uniform3fv(loc.uSunColor, [0.15, 0.20, 0.34]);
+      gl.clearColor(0.022, 0.038, 0.080, 1.0);
+      gl.uniform3fv(loc.uAmbient, [0.13, 0.16, 0.24]);
+      gl.uniform3fv(loc.uSunColor, [0.16, 0.21, 0.36]);
     }
     gl.uniform3fv(loc.uSunDir, [0.48, 0.86, 0.36]);
     gl.uniform3fv(loc.uCamPos, eye);
@@ -1426,37 +1478,46 @@
       const g = smoothRoomGlow[i];
       lightPosFlat[i*3] = r.lightPos[0]; lightPosFlat[i*3+1] = r.lightPos[1]; lightPosFlat[i*3+2] = r.lightPos[2];
       const cool = (r.id === 'bathroom' || r.id === 'toilet' || r.id === 'kitchen');
-      const intensity = g * (isDayMode ? 1.2 : 2.3);
-      lightColFlat[i*3]   = (cool ? 0.94 : 1.12) * intensity;
-      lightColFlat[i*3+1] = (cool ? 1.00 : 0.90) * intensity;
-      lightColFlat[i*3+2] = (cool ? 1.08 : 0.56) * intensity;
+      const intensity = g * (isDayMode ? 1.35 : 2.65);
+      lightColFlat[i*3]   = (cool ? 0.96 : 1.16) * intensity;
+      lightColFlat[i*3+1] = (cool ? 1.02 : 0.91) * intensity;
+      lightColFlat[i*3+2] = (cool ? 1.12 : 0.54) * intensity;
     });
     gl.uniform3fv(loc.uLightPos, lightPosFlat);
     gl.uniform3fv(loc.uLightCol, lightColFlat);
+    gl.uniform4fv(loc.uLightBox, lightBoxFlat);
 
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    for (let i = 0; i < staticBoxes.length; i++) {
-      const b = staticBoxes[i];
-      drawCube(b.x, b.y, b.z, b.w, b.h, b.d, b.color, b.emissive, b.shininess, b.matType, vp);
+    for (let i = 0; i < staticObjs.length; i++) {
+      const o = staticObjs[i];
+      drawShape(o.mesh, o.x, o.y, o.z, o.w, o.h, o.d, o.color, o.emissive, o.shininess, o.matType, vp, o.tex);
     }
 
-    // Alexa Glowing Ring
+    // Round Glowing Alexa Ring
     const alexaActive = now < alexaSpeakingUntil;
-    const pulseWave = 0.5 + 0.5 * Math.sin(now * 0.012);
-    const alexaEmissive = alexaActive
-      ? [0.06, 0.88 + 0.55 * pulseWave, 1.4]
-      : ((internetOnline && serverOnline) ? [0.02, 0.34, 0.56] : [0.48, 0.08, 0.08]);
-    drawCube(NODES.alexa[0], NODES.alexa[1] + 0.01, NODES.alexa[2], 0.25, 0.04, 0.25, [0.1,0.3,0.4], alexaEmissive, 80, 0, vp);
+    const pw = 0.5 + 0.5 * Math.sin(now * 0.012);
+    const aEm = alexaActive ? [0.08, 0.92 + 0.55*pw, 1.5] : ((internetOnline && serverOnline) ? [0.02, 0.40, 0.68] : [0.52, 0.08, 0.08]);
+    drawShape('cyl', NODES.alexa[0], NODES.alexa[1] - 0.02, NODES.alexa[2], 0.27, 0.03, 0.27, [0.1,0.3,0.4], aEm, 90, 0, vp);
 
-    // Dynamic Light Fixtures
+    // Live Backlit Indicator LEDs on Every Room's 3D Manual Wall Switch!
+    for (let i = 0; i < wallSwitchLEDs.length; i++) {
+      const sw = wallSwitchLEDs[i];
+      const room = ROOMS.find(r => r.id === sw.roomId);
+      const anyOn = room && room.relays.some(x => x.on);
+      drawShape('box', sw.x, sw.y - 0.055, sw.z, sw.isX ? 0.09 : 0.14, 0.025, sw.isX ? 0.14 : 0.09,
+        anyOn ? [1.0, 0.85, 0.35] : [0.25, 0.45, 0.72],
+        anyOn ? [1.2, 0.92, 0.25] : [0.10, 0.28, 0.55], 80, 0, vp);
+    }
+
+    // Dynamic Light Fixtures (Chandelier Bulbs, Spotlights, Pendants, LED Profiles)
     for (let i = 0; i < dynamicFixtures.length; i++) {
       const f = dynamicFixtures[i];
       const room = ROOMS.find(r => r.id === f.roomId);
       const relay = room && room.relays.find(x => x.id === f.relayId);
       const isOn = relay && relay.on;
-      drawCube(f.x, f.y, f.z, f.w, f.h, f.d, isOn ? [1.0, 0.97, 0.88] : f.offColor, isOn ? f.onColor : [0,0,0], 45, 0, vp);
+      drawShape(f.mesh, f.x, f.y, f.z, f.w, f.h, f.d, isOn ? [1.0, 0.98, 0.90] : f.offColor, isOn ? f.onColor : [0,0,0], 55, 0, vp);
     }
 
     renderHUD(dt, now);
@@ -1470,47 +1531,56 @@
     const ctx = hudCtx;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+    wallSwitchHitZones.length = 0;
 
-    // Warm Bloom Glow Halos on lit rooms
+    // 1. Photorealistic Soft Volumetric Light Halos (Rooms + TV Backlight!)
     ROOMS.forEach((r, idx) => {
       const g = smoothRoomGlow[idx];
       if (g < 0.05) return;
-      const sp = projectToScreen(r.lightPos[0], r.lightPos[1] - 0.55, r.lightPos[2]);
+      const sp = projectToScreen(r.lightPos[0], r.lightPos[1] - 0.4, r.lightPos[2]);
       if (!sp) return;
-      const rad = Math.max(28, (720 / sp.w)) * dpr * (0.65 + 0.45 * g);
+      const rad = Math.max(30, (780 / sp.w)) * dpr * (0.65 + 0.5 * g);
+      const cool = (r.id === 'bathroom' || r.id === 'toilet' || r.id === 'kitchen');
       const grad = ctx.createRadialGradient(sp.x, sp.y, 2, sp.x, sp.y, rad);
-      grad.addColorStop(0, `rgba(255, 214, 120, ${0.28 * g})`);
-      grad.addColorStop(1, 'rgba(255, 214, 120, 0)');
+      grad.addColorStop(0, cool ? `rgba(215, 240, 255, ${0.26 * g})` : `rgba(255, 206, 110, ${0.32 * g})`);
+      grad.addColorStop(1, 'rgba(255, 206, 110, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(sp.x, sp.y, rad, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Live Star-Topology Wi-Fi Architecture Links (Central Home Server <-> All 8 Separate Room ESP32-C3 Nodes!)
+    // Cinema Glow behind Living Room Smart TV when TV Back Light is ON
+    if (ROOMS[0].relays[0].on) {
+      const tvp = projectToScreen(...NODES.tv);
+      if (tvp) {
+        const rad = Math.max(24, (540 / tvp.w)) * dpr;
+        const g = ctx.createRadialGradient(tvp.x, tvp.y, 2, tvp.x, tvp.y, rad);
+        g.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(tvp.x, tvp.y, rad, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 2. Star-Topology Wi-Fi Links (Home Server <-> 8 Separate Room ESP32-C3 Nodes)
     if (showSignals) {
       const srvP = projectToScreen(...NODES.server);
       if (srvP) {
         ctx.save();
-        ctx.lineWidth = 1.45 * dpr;
         ctx.setLineDash([4 * dpr, 4 * dpr]);
-        // Central Home Server -> Every Room's Separate ESP32-C3 + SSR Box!
         ROOMS.forEach(r => {
           const ep = projectToScreen(...r.espPos);
           if (!ep) return;
           const isSel = (r.id === selectedRoomId);
-          ctx.strokeStyle = serverOnline
-            ? (isSel ? 'rgba(251, 146, 60, 0.92)' : 'rgba(251, 146, 60, 0.42)')
-            : 'rgba(239, 68, 68, 0.30)';
-          ctx.lineWidth = (isSel ? 2.2 : 1.35) * dpr;
+          ctx.strokeStyle = serverOnline ? (isSel ? 'rgba(251,146,60,0.92)' : 'rgba(251,146,60,0.38)') : 'rgba(239,68,68,0.28)';
+          ctx.lineWidth = (isSel ? 2.1 : 1.25) * dpr;
           ctx.beginPath(); ctx.moveTo(srvP.x, srvP.y); ctx.lineTo(ep.x, ep.y); ctx.stroke();
         });
-
-        // User Devices <-> Central Home Server
-        ctx.lineWidth = 1.5 * dpr;
+        ctx.lineWidth = 1.4 * dpr;
         [
-          { pos: NODES.tablet, col: serverOnline ? 'rgba(168,85,247,0.52)' : 'rgba(239,68,68,0.28)' },
-          { pos: NODES.tv,     col: serverOnline ? 'rgba(56,189,248,0.52)' : 'rgba(239,68,68,0.28)' },
-          { pos: NODES.phone,  col: serverOnline ? 'rgba(34,197,94,0.52)'  : 'rgba(239,68,68,0.28)' },
-          { pos: NODES.alexa,  col: (internetOnline && serverOnline) ? 'rgba(0,210,255,0.55)' : 'rgba(239,68,68,0.35)' }
+          { pos: NODES.tablet, col: serverOnline ? 'rgba(168,85,247,0.48)' : 'rgba(239,68,68,0.26)' },
+          { pos: NODES.tv,     col: serverOnline ? 'rgba(56,189,248,0.48)' : 'rgba(239,68,68,0.26)' },
+          { pos: NODES.phone,  col: serverOnline ? 'rgba(34,197,94,0.48)'  : 'rgba(239,68,68,0.26)' },
+          { pos: NODES.alexa,  col: (internetOnline && serverOnline) ? 'rgba(0,210,255,0.52)' : 'rgba(239,68,68,0.32)' }
         ].forEach(l => {
           const p2 = projectToScreen(...l.pos);
           if (!p2) return;
@@ -1521,15 +1591,11 @@
       }
     }
 
-    // Animated Signal Pulses
+    // 3. Animated Signal Pulses
     for (let i = pulses.length - 1; i >= 0; i--) {
-      const p = pulses[i];
-      p.t += dt * p.speed;
+      const p = pulses[i]; p.t += dt * p.speed;
       if (p.t >= 1) { pulses.splice(i, 1); continue; }
-      const segs = p.points.length - 1;
-      const scaled = p.t * segs;
-      const si = Math.min(segs - 1, Math.floor(scaled));
-      const f = scaled - si;
+      const segs = p.points.length - 1, scaled = p.t * segs, si = Math.min(segs - 1, Math.floor(scaled)), f = scaled - si;
       const a = p.points[si], b = p.points[si + 1];
       const sp = projectToScreen(a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f + Math.sin(f*Math.PI)*0.65, a[2]+(b[2]-a[2])*f);
       if (sp) {
@@ -1542,51 +1608,62 @@
       }
     }
 
-    // Smart Hardware Callouts (Central HA Server + Per-Room ESP32-C3 Markers!)
+    // 4. ALWAYS-CLICKABLE 3D Manual Wall Switch (🔘) Buttons Right on Every Room's Wall!
+    ROOMS.forEach(r => {
+      const sp = projectToScreen(r.wallSwitchPos[0], r.wallSwitchPos[1], r.wallSwitchPos[2]);
+      if (!sp) return;
+      wallSwitchHitZones.push({ roomId: r.id, x: sp.x, y: sp.y });
+      const anyOn = r.relays.some(x => x.on);
+      ctx.save();
+      ctx.fillStyle = anyOn ? 'rgba(251, 191, 36, 0.94)' : 'rgba(30, 41, 59, 0.92)';
+      ctx.strokeStyle = anyOn ? '#fef08a' : '#64748b';
+      ctx.lineWidth = 1.6 * dpr;
+      ctx.shadowColor = anyOn ? '#fbbf24' : '#38bdf8';
+      ctx.shadowBlur = 10 * dpr;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 9.5 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = anyOn ? '#0f172a' : '#e2e8f0';
+      ctx.font = `800 ${8.5 * dpr}px Segoe UI`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('SW', sp.x, sp.y + 0.5 * dpr);
+      ctx.restore();
+    });
+
+    if (!showLabels) return;
+
+    // 5. Smart Hardware & Per-Room ESP32 Badges
     [
-      { pos: [NODES.server[0], 2.25, NODES.server[2]], text: serverOnline ? '🖥️ Home Assistant Server' : '🖥️ Home Server OFF', bg: serverOnline ? 'rgba(16,185,129,0.92)' : 'rgba(220,38,38,0.92)' },
-      { pos: [NODES.tablet[0], 2.08, NODES.tablet[2]], text: '📱 Wall Tablet',    bg: 'rgba(139,92,246,0.90)' },
-      { pos: [NODES.tv[0],     2.38, NODES.tv[2]],     text: '📺 Smart TV',       bg: 'rgba(14,165,233,0.90)' },
-      { pos: [NODES.alexa[0],  1.22, NODES.alexa[2]],  text: (internetOnline && serverOnline) ? '🎙️ Alexa' : '🎙️ Alexa Off', bg: (internetOnline && serverOnline) ? 'rgba(0,180,220,0.90)' : 'rgba(220,38,38,0.88)' },
+      { pos: [NODES.server[0], 2.28, NODES.server[2]], text: serverOnline ? '🖥️ Home Assistant Server' : '🖥️ Server OFF', bg: serverOnline ? 'rgba(16,185,129,0.92)' : 'rgba(220,38,38,0.92)' },
+      { pos: [NODES.tablet[0], 2.10, NODES.tablet[2]], text: '📱 Wall Tablet', bg: 'rgba(139,92,246,0.90)' },
+      { pos: [NODES.tv[0],     2.38, NODES.tv[2]],     text: '📺 Smart TV',    bg: 'rgba(14,165,233,0.90)' },
+      { pos: [NODES.alexa[0],  1.18, NODES.alexa[2]],  text: (internetOnline && serverOnline) ? '🎙️ Alexa' : '🎙️ Alexa Off', bg: (internetOnline && serverOnline) ? 'rgba(0,180,220,0.90)' : 'rgba(220,38,38,0.88)' },
       { pos: [NODES.cam1[0],   2.74, NODES.cam1[2]],   text: '📷 CAM01', bg: 'rgba(30,41,59,0.88)' },
       { pos: [NODES.cam2[0],   2.74, NODES.cam2[2]],   text: '📷 CAM02', bg: 'rgba(30,41,59,0.88)' }
     ].forEach(b => {
       const sp = projectToScreen(...b.pos);
-      if (sp) drawPillTag(ctx, sp.x, sp.y, b.text, b.bg, '#fff', dpr, 9.5);
+      if (sp) drawPillTag(ctx, sp.x, sp.y, b.text, b.bg, '#fff', dpr, 9);
     });
 
-    // Small crisp orange ESP32-C3 badge directly above EVERY room's separate ESP32 node!
     ROOMS.forEach(r => {
-      const ep = projectToScreen(r.espPos[0], r.espPos[1] + 0.34, r.espPos[2]);
-      if (!ep) return;
-      const isSel = (r.id === selectedRoomId);
-      drawPillTag(
-        ctx, ep.x, ep.y,
-        isSel ? `🔌 ${r.espModule}` : '🔌 ESP32',
-        isSel ? 'rgba(234, 88, 12, 0.95)' : 'rgba(234, 88, 12, 0.78)',
-        '#fff', dpr, isSel ? 9 : 8
-      );
-    });
-
-    // Room Labels
-    ROOMS.forEach(r => {
-      const sp = projectToScreen((r.bounds.x1+r.bounds.x2)/2, 0.62, (r.bounds.z1+r.bounds.z2)/2);
+      const ep = projectToScreen(r.espPos[0], r.espPos[1] + 0.36, r.espPos[2]);
+      if (ep) {
+        const isSel = (r.id === selectedRoomId);
+        drawPillTag(ctx, ep.x, ep.y, isSel ? `🔌 ${r.espModule}` : '🔌 ESP32', isSel ? 'rgba(234,88,12,0.95)' : 'rgba(234,88,12,0.75)', '#fff', dpr, isSel ? 8.5 : 7.5);
+      }
+      const sp = projectToScreen((r.bounds.x1+r.bounds.x2)/2, 0.56, (r.bounds.z1+r.bounds.z2)/2);
       if (!sp) return;
-      const onCnt = r.relays.filter(x => x.on).length;
-      const sel = r.id === selectedRoomId;
-      drawPillTag(
-        ctx, sp.x, sp.y, `${r.icon} ${lang === 'ar' ? r.nameAr : r.name} (${onCnt}/${r.relays.length})`,
+      const onCnt = r.relays.filter(x => x.on).length, sel = r.id === selectedRoomId;
+      drawPillTag(ctx, sp.x, sp.y, `${r.icon} ${lang === 'ar' ? r.nameAr : r.name} (${onCnt}/${r.relays.length})`,
         sel ? 'rgba(14,165,233,0.92)' : (onCnt > 0 ? 'rgba(15,23,42,0.86)' : 'rgba(10,14,24,0.74)'),
-        (onCnt > 0 || sel) ? '#fff' : '#94a3b8',
-        dpr, 10.5, sel ? '#7dd3fc' : (onCnt > 0 ? 'rgba(251,191,36,0.55)' : 'rgba(148,163,184,0.28)')
-      );
+        (onCnt > 0 || sel) ? '#fff' : '#94a3b8', dpr, 10,
+        sel ? '#7dd3fc' : (onCnt > 0 ? 'rgba(251,191,36,0.55)' : 'rgba(148,163,184,0.28)'));
     });
   }
 
   function drawPillTag(ctx, x, y, text, bg, fg, dpr, fontSize, borderCol = null) {
     ctx.save();
     ctx.font = `600 ${fontSize * dpr}px 'Segoe UI', system-ui, sans-serif`;
-    const padX = 7.5 * dpr, h = (fontSize + 8.5) * dpr;
+    const padX = 7 * dpr, h = (fontSize + 8) * dpr;
     const w = ctx.measureText(text).width + padX * 2;
     ctx.fillStyle = bg;
     ctx.beginPath(); ctx.roundRect(x - w/2, y - h/2, w, h, h/2); ctx.fill();
@@ -1597,7 +1674,7 @@
   }
 
   /* ============================================================================
-     7. LIVE INTERACTIVE 2-WAY DEFITER + ESP32-C3 MINI + SOLID-STATE RELAY DIAGRAM
+     7. LIVE DEFITER + ESP32-C3 + SSR CIRCUIT CANVAS & RIGHT PANEL UI
      ============================================================================ */
   function renderDefiterCircuit(now) {
     const c = document.getElementById('circuitCanvas');
@@ -1605,145 +1682,85 @@
     const ctx = c.getContext('2d');
     const W = c.width, H = c.height;
     ctx.clearRect(0, 0, W, H);
-
     const { room, relay } = getSelectedRoomAndRelay();
-    const lampOn = relay.on;
-    const wPos = relay.wallPos;   // 0 = top traveler (T1), 1 = bottom traveler (T2)
-    const rPos = relay.relayPos;  // 0 = top traveler (T1), 1 = bottom traveler (T2) — wait: for closed circuit, let's connect when wPos !== rPos (so matching our XOR lampOn!)
-    // Actually in standard SPDT 2-way Defiter: lamp is ON when both switches select the SAME traveler wire (T1-T1 or T2-T2)!
-    // So visual relay arm position = lampOn ? wPos : (1 - wPos)! That's 100% electrically accurate!
-    const visR = lampOn ? wPos : (1 - wPos);
+    const lampOn = relay.on, wPos = relay.wallPos, visR = lampOn ? wPos : (1 - wPos);
 
-    // Subtle blueprint grid background
-    ctx.fillStyle = '#060c18';
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(56,189,248,0.06)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.fillStyle = '#060c18'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(56,189,248,0.06)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
 
-    // Title
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 10px Segoe UI, sans-serif';
-    ctx.fillText(`LIVE 2-WAY DEFITER (ديفيتير) + ESP32-C3 + SSR • ${room.name}: ${relay.name}`, 10, 15);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 9.5px Segoe UI, sans-serif';
+    ctx.fillText(`2-WAY DEFITER (ديفيتير) + ${room.espModule} • ${relay.name}`, 10, 15);
 
-    const yTop = 64, yBot = 104, yMid = 84;
-    const xLive = 14, xWallC = 48, xWallOut = 92;
-    const xRelIn = 186, xRelC = 232, xLamp = 294;
+    const yTop = 64, yBot = 104, yMid = 84, xLive = 14, xWallC = 48, xWallOut = 92, xRelIn = 186, xRelC = 232, xLamp = 294;
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(xLive, yMid); ctx.lineTo(xWallC, yMid); ctx.stroke();
+    ctx.fillStyle = '#fca5a5'; ctx.font = '700 9.5px monospace'; ctx.fillText('220V L', 6, yMid - 8);
 
-    // 220V AC Live Feed into Wall Switch COM
-    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(xLive, yMid); ctx.lineTo(xWallC, yMid); ctx.stroke();
-    ctx.fillStyle = '#fca5a5'; ctx.font = '700 9.5px monospace';
-    ctx.fillText('220V L', 6, yMid - 8);
-
-    // Traveler Wire 1 (Top) & Traveler Wire 2 (Bottom)
-    const t1Hot = (wPos === 0);
-    const t2Hot = (wPos === 1);
-    ctx.strokeStyle = t1Hot ? '#f59e0b' : '#334155'; ctx.lineWidth = t1Hot ? 2.6 : 1.8;
+    ctx.strokeStyle = wPos===0 ? '#f59e0b' : '#334155'; ctx.lineWidth = wPos===0 ? 2.6 : 1.8;
     ctx.beginPath(); ctx.moveTo(xWallOut, yTop); ctx.lineTo(xRelIn, yTop); ctx.stroke();
-    ctx.strokeStyle = t2Hot ? '#f59e0b' : '#334155'; ctx.lineWidth = t2Hot ? 2.6 : 1.8;
+    ctx.strokeStyle = wPos===1 ? '#f59e0b' : '#334155'; ctx.lineWidth = wPos===1 ? 2.6 : 1.8;
     ctx.beginPath(); ctx.moveTo(xWallOut, yBot); ctx.lineTo(xRelIn, yBot); ctx.stroke();
     ctx.fillStyle = '#94a3b8'; ctx.font = '600 8.5px monospace';
-    ctx.fillText('Defiter T1', 114, yTop - 5);
-    ctx.fillText('Defiter T2', 114, yBot + 11);
+    ctx.fillText('Defiter T1', 114, yTop - 5); ctx.fillText('Defiter T2', 114, yBot + 11);
 
-    // Manual Wall Switch Box (SPDT Defiter)
-    ctx.fillStyle = 'rgba(251,191,36,0.12)';
-    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
+    ctx.fillStyle = 'rgba(251,191,36,0.12)'; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.roundRect(38, 44, 64, 78, 8); ctx.fill(); ctx.stroke();
-    // Moving arm of Wall Switch
     ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(xWallC, yMid); ctx.lineTo(xWallOut, wPos === 0 ? yTop : yBot); ctx.stroke();
-    // Terminals
-    [[xWallC, yMid], [xWallOut, yTop], [xWallOut, yBot]].forEach(([px, py]) => {
-      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI*2); ctx.fill();
-    });
+    ctx.beginPath(); ctx.moveTo(xWallC, yMid); ctx.lineTo(xWallOut, wPos===0 ? yTop : yBot); ctx.stroke();
+    [[xWallC,yMid],[xWallOut,yTop],[xWallOut,yBot]].forEach(([px,py]) => { ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(px,py,3.2,0,Math.PI*2); ctx.fill(); });
     ctx.fillStyle = '#fef08a'; ctx.font = '700 9px Segoe UI'; ctx.textAlign = 'center';
-    ctx.fillText('WALL SWITCH', 70, 38);
-    ctx.fillText('(DEFITER)', 70, 134);
+    ctx.fillText('WALL SWITCH', 70, 38); ctx.fillText('(DEFITER)', 70, 134);
 
-    // Solid-State Relay (SSR) Box (SPDT Changeover)
-    ctx.fillStyle = 'rgba(251,146,60,0.14)';
-    ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.4;
+    ctx.fillStyle = 'rgba(251,146,60,0.14)'; ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.roundRect(176, 44, 66, 78, 8); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(xRelC, yMid); ctx.lineTo(xRelIn, visR === 0 ? yTop : yBot); ctx.stroke();
-    [[xRelC, yMid], [xRelIn, yTop], [xRelIn, yBot]].forEach(([px, py]) => {
-      ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI*2); ctx.fill();
-    });
+    ctx.beginPath(); ctx.moveTo(xRelC, yMid); ctx.lineTo(xRelIn, visR===0 ? yTop : yBot); ctx.stroke();
+    [[xRelC,yMid],[xRelIn,yTop],[xRelIn,yBot]].forEach(([px,py]) => { ctx.fillStyle='#fb923c'; ctx.beginPath(); ctx.arc(px,py,3.2,0,Math.PI*2); ctx.fill(); });
     ctx.fillStyle = '#fed7aa'; ctx.font = '700 9px Segoe UI';
-    ctx.fillText('SOLID-STATE', 209, 38);
-    ctx.fillText('RELAY (SSR)', 209, 134);
+    ctx.fillText('SOLID-STATE', 209, 38); ctx.fillText('RELAY (SSR)', 209, 134);
 
-    // Output wire from SSR COM to Lamp + Neutral Return
     ctx.strokeStyle = lampOn ? '#fde047' : '#334155'; ctx.lineWidth = lampOn ? 3 : 2;
     ctx.beginPath(); ctx.moveTo(xRelC, yMid); ctx.lineTo(xLamp - 16, yMid); ctx.stroke();
-    // Neutral blue wire
     ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(xLamp, yMid + 16); ctx.lineTo(xLamp, 128); ctx.lineTo(334, 128); ctx.stroke();
-    ctx.fillStyle = '#93c5fd'; ctx.font = '700 9px monospace'; ctx.textAlign = 'right';
-    ctx.fillText('N', 344, 131);
+    ctx.fillStyle = '#93c5fd'; ctx.font = '700 9px monospace'; ctx.textAlign = 'right'; ctx.fillText('N', 344, 131);
 
-    // Animated AC Current Flow Dots when Lamp is ON!
     if (lampOn) {
-      const yActive = (wPos === 0) ? yTop : yBot;
-      const offset = (now * 0.06) % 18;
+      const yA = wPos===0 ? yTop : yBot, off = (now * 0.06) % 18;
       ctx.fillStyle = '#fef08a';
-      for (let x = xWallOut + offset; x < xRelIn; x += 18) {
-        ctx.beginPath(); ctx.arc(x, yActive, 2.5, 0, Math.PI*2); ctx.fill();
-      }
-      for (let x = xRelC + (offset % 14); x < xLamp - 16; x += 14) {
-        ctx.beginPath(); ctx.arc(x, yMid, 2.5, 0, Math.PI*2); ctx.fill();
-      }
+      for (let x = xWallOut + off; x < xRelIn; x += 18) { ctx.beginPath(); ctx.arc(x, yA, 2.5, 0, Math.PI*2); ctx.fill(); }
+      for (let x = xRelC + (off % 14); x < xLamp - 16; x += 14) { ctx.beginPath(); ctx.arc(x, yMid, 2.5, 0, Math.PI*2); ctx.fill(); }
     }
 
-    // Room Lamp Bulb
     ctx.save();
     if (lampOn) { ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 22; }
-    ctx.fillStyle = lampOn ? '#fde047' : '#1e293b';
-    ctx.strokeStyle = lampOn ? '#fef08a' : '#64748b'; ctx.lineWidth = 2;
+    ctx.fillStyle = lampOn ? '#fde047' : '#1e293b'; ctx.strokeStyle = lampOn ? '#fef08a' : '#64748b'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(xLamp, yMid, 16, 0, Math.PI*2); ctx.fill(); ctx.stroke();
     ctx.restore();
     ctx.fillStyle = lampOn ? '#0f172a' : '#94a3b8'; ctx.font = '800 9px Segoe UI'; ctx.textAlign = 'center';
     ctx.fillText(lampOn ? 'ON' : 'OFF', xLamp, yMid + 3);
 
-    // Bottom Tier: ESP32-C3 Mini Board <-> Home Assistant Server
-    // GPIO Control Line from ESP32-C3 Mini up into SSR
-    ctx.strokeStyle = serverOnline ? '#38bdf8' : '#ef4444'; ctx.lineWidth = 2;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(209, 146); ctx.lineTo(209, 122); ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.strokeStyle = serverOnline ? '#38bdf8' : '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(209, 146); ctx.lineTo(209, 122); ctx.stroke(); ctx.setLineDash([]);
 
-    // ESP32-C3 Mini Box (Dedicated Room Node)
-    ctx.fillStyle = 'rgba(14,165,233,0.16)';
-    ctx.strokeStyle = serverOnline ? '#38bdf8' : '#64748b'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.roundRect(142, 146, 134, 34, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#bae6fd'; ctx.font = '700 9px Segoe UI';
-    ctx.fillText(`${room.espModule} (${relay.module})`, 209, 161);
+    ctx.fillStyle = 'rgba(14,165,233,0.16)'; ctx.strokeStyle = serverOnline ? '#38bdf8' : '#64748b'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(142, 146, 136, 34, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#bae6fd'; ctx.font = '700 9px Segoe UI'; ctx.fillText(`${room.espModule} (${relay.module})`, 210, 161);
     ctx.fillStyle = serverOnline ? '#4ade80' : '#f87171'; ctx.font = '600 8.5px monospace';
-    ctx.fillText(serverOnline ? '● Room Wi-Fi Node Active' : '● Offline (Manual OK)', 209, 174);
+    ctx.fillText(serverOnline ? '● Room Wi-Fi Node Active' : '● Offline (Manual OK)', 210, 174);
 
-    // Home Assistant Server Box (Bottom Left)
     ctx.fillStyle = serverOnline ? 'rgba(34,197,94,0.14)' : 'rgba(239,68,68,0.14)';
     ctx.strokeStyle = serverOnline ? '#22c55e' : '#ef4444'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.roundRect(10, 146, 106, 34, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = serverOnline ? '#bbf7d0' : '#fecaca'; ctx.font = '700 9px Segoe UI';
-    ctx.fillText('Home Assistant', 63, 161);
-    ctx.font = '600 8.5px monospace';
-    ctx.fillText(serverOnline ? '● 8 ESPs Linked' : '● POWER OFF', 63, 174);
-
-    // Wi-Fi link Server <-> Room ESP32-C3
+    ctx.fillStyle = serverOnline ? '#bbf7d0' : '#fecaca'; ctx.font = '700 9px Segoe UI'; ctx.fillText('Home Assistant', 63, 161);
+    ctx.font = '600 8.5px monospace'; ctx.fillText(serverOnline ? '● 8 ESPs Linked' : '● POWER OFF', 63, 174);
     ctx.strokeStyle = serverOnline ? '#22c55e' : '#ef4444'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(116, 163); ctx.lineTo(142, 163); ctx.stroke();
     ctx.textAlign = 'left';
   }
 
-  /* ============================================================================
-     8. RIGHT PANEL TABS (PHONE / WALL TABLET / SMART TV / ALEXA / ESP32 & WALL)
-     ============================================================================ */
   const deviceBody = document.getElementById('deviceBody');
-
   function renderDevicePanel() {
     document.querySelectorAll('.dev-tab').forEach(b => b.classList.toggle('active', b.dataset.dev === activeDeviceTab));
     if (activeDeviceTab === 'phone') renderPhoneUI();
@@ -1767,8 +1784,7 @@
           ${ROOMS.map(r => {
             const c = r.relays.filter(x => x.on).length;
             return `<button class="room-pill ${r.id === room.id ? 'active' : ''}" data-selroom="${r.id}">
-              <span class="r-ico">${r.icon}</span>
-              <span>${(lang === 'ar' ? r.nameAr : r.name).split(' ')[0]}</span>
+              <span class="r-ico">${r.icon}</span><span>${(lang === 'ar' ? r.nameAr : r.name).split(' ')[0]}</span>
               ${c > 0 ? `<span class="r-badge">${c}</span>` : ''}
             </button>`;
           }).join('')}
@@ -1776,9 +1792,9 @@
         <div class="room-banner">
           <div>
             <div class="room-banner-title">${room.icon} ${lang === 'ar' ? room.nameAr : room.name}</div>
-            <div class="room-banner-sub">${onCnt}/${room.relays.length} active • ${room.espModule} + SSR</div>
+            <div class="room-banner-sub">${onCnt}/${room.relays.length} active • ${room.espModule}</div>
           </div>
-          <button class="xs-btn" id="phoneWallSw" title="Flip physical wall switch">🔘 Wall Sw</button>
+          <button class="xs-btn" id="phoneWallSw">🔘 Wall Sw</button>
         </div>
         <div class="tri-controls">
           <button class="tri-btn on" data-roomact="on"><span>⚡</span><span>${t('allOn')}</span></button>
@@ -1789,10 +1805,7 @@
           ${room.relays.map(r => `
             <button class="relay-tile ${r.on ? 'is-on' : ''}" data-relay="${r.id}">
               <span class="relay-bulb">💡</span>
-              <div>
-                <div class="relay-name">${r.name}</div>
-                <div class="relay-state">${r.on ? 'On' : 'Off'} • ${r.module}</div>
-              </div>
+              <div><div class="relay-name">${r.name}</div><div class="relay-state">${r.on ? 'On' : 'Off'} • ${r.module}</div></div>
             </button>
           `).join('')}
         </div>
@@ -1808,30 +1821,19 @@
     deviceBody.innerHTML = `
       <div class="tablet-frame">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div style="font-size:13px;font-weight:700;">🖥️ Wall Control Tablet</div>
-            <div style="font-size:10px;color:#8ea1c7;">Always-on Corridor Wall Panel • Local LAN</div>
-          </div>
-          <div style="display:flex;gap:5px;">
-            <button class="xs-btn ok-btn" id="tabAllOn">All On</button>
-            <button class="xs-btn warn-btn" id="tabAllOff">All Off</button>
-          </div>
+          <div><div style="font-size:13px;font-weight:700;">🖥️ Wall Control Tablet</div><div style="font-size:10px;color:#8ea1c7;">Live 3D Wall Screen • Local LAN</div></div>
+          <div style="display:flex;gap:5px;"><button class="xs-btn ok-btn" id="tabAllOn">All On</button><button class="xs-btn warn-btn" id="tabAllOff">All Off</button></div>
         </div>
         ${ROOMS.map(r => {
           const onCnt = r.relays.filter(x => x.on).length;
-          return `
-            <div class="tablet-room-card ${onCnt > 0 ? 'lit' : ''}">
-              <div>
-                <div style="font-size:11.5px;font-weight:700;">${r.icon} ${lang === 'ar' ? r.nameAr : r.name}</div>
-                <div style="font-size:9.5px;color:${onCnt > 0 ? '#fde047' : '#8ea1c7'};">${onCnt}/${r.relays.length} ON • ${r.espModule}</div>
-              </div>
-              <div class="tablet-actions">
-                <button class="xs-btn" data-tact="on" data-tr="${r.id}">On</button>
-                <button class="xs-btn" data-tact="off" data-tr="${r.id}">Off</button>
-                <button class="xs-btn" data-tact="toggle" data-tr="${r.id}">⇄</button>
-              </div>
+          return `<div class="tablet-room-card ${onCnt > 0 ? 'lit' : ''}">
+            <div><div style="font-size:11.5px;font-weight:700;">${r.icon} ${lang === 'ar' ? r.nameAr : r.name}</div><div style="font-size:9.5px;color:${onCnt > 0 ? '#fde047' : '#8ea1c7'};">${onCnt}/${r.relays.length} ON • ${r.espModule}</div></div>
+            <div class="tablet-actions">
+              <button class="xs-btn" data-tact="on" data-tr="${r.id}">On</button>
+              <button class="xs-btn" data-tact="off" data-tr="${r.id}">Off</button>
+              <button class="xs-btn" data-tact="toggle" data-tr="${r.id}">⇄</button>
             </div>
-          `;
+          </div>`;
         }).join('')}
       </div>
     `;
@@ -1841,32 +1843,18 @@
   }
 
   function renderTVUI() {
-    const lr = ROOMS[0];
-    const lrOn = lr.relays.filter(r => r.on).length;
+    const lr = ROOMS[0], lrOn = lr.relays.filter(r => r.on).length;
     deviceBody.innerHTML = `
       <div class="tv-frame">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div style="font-size:13px;font-weight:700;">📺 Living Room Smart TV</div>
           <span style="font-size:10px;color:#38bdf8;font-weight:700;">homeassistant.local:8123</span>
         </div>
-        <div class="cam-box">
-          <canvas class="cam-canvas" id="cam1Canvas" width="340" height="112"></canvas>
-          <div class="cam-overlay"><span>CAM01 • Living Room Wide</span><span class="rec-badge">● LIVE</span></div>
-        </div>
-        <div class="cam-box">
-          <canvas class="cam-canvas" id="cam2Canvas" width="340" height="112"></canvas>
-          <div class="cam-overlay"><span>CAM02 • Sofa &amp; Entrance</span><span class="rec-badge">● LIVE</span></div>
-        </div>
+        <div class="cam-box"><canvas class="cam-canvas" id="cam1Canvas" width="340" height="112"></canvas><div class="cam-overlay"><span>CAM01 • Living Room Wide</span><span class="rec-badge">● LIVE</span></div></div>
+        <div class="cam-box"><canvas class="cam-canvas" id="cam2Canvas" width="340" height="112"></canvas><div class="cam-overlay"><span>CAM02 • Sofa &amp; Entrance</span><span class="rec-badge">● LIVE</span></div></div>
         <div class="room-banner" style="padding:8px 10px;">
-          <div>
-            <div style="font-size:12px;font-weight:700;">Living Room via TV</div>
-            <div style="font-size:10px;color:#8ea1c7;">${lrOn}/${lr.relays.length} relays active</div>
-          </div>
-          <div style="display:flex;gap:5px;">
-            <button class="xs-btn" id="tvCinema">🎬 Cinema</button>
-            <button class="xs-btn" id="tvAllOn">On</button>
-            <button class="xs-btn" id="tvAllOff">Off</button>
-          </div>
+          <div><div style="font-size:12px;font-weight:700;">Living Room via TV</div><div style="font-size:10px;color:#8ea1c7;">${lrOn}/${lr.relays.length} relays active</div></div>
+          <div style="display:flex;gap:5px;"><button class="xs-btn" id="tvCinema">🎬 Cinema</button><button class="xs-btn" id="tvAllOn">On</button><button class="xs-btn" id="tvAllOff">Off</button></div>
         </div>
       </div>
     `;
@@ -1877,44 +1865,32 @@
 
   function renderCameraCanvases(now) {
     ['cam1Canvas', 'cam2Canvas'].forEach((cid, idx) => {
-      const c = document.getElementById(cid);
-      if (!c) return;
-      const ctx = c.getContext('2d');
-      const br = getRoomBrightness(ROOMS[0]);
-      const bg = ctx.createLinearGradient(0, 0, 0, c.height);
-      const lum = Math.floor(14 + br * 48);
-      bg.addColorStop(0, `rgb(${lum},${lum+8},${lum+22})`);
-      bg.addColorStop(1, `rgb(${Math.floor(lum*0.5)},${Math.floor(lum*0.6)},${Math.floor(lum*0.85)})`);
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = `rgba(30,45,70,${0.75 - br*0.2})`;
-      ctx.fillRect(idx === 0 ? 42 : 145, 62, 136, 34);
-      ctx.fillStyle = br > 0.2 ? 'rgba(251,191,36,0.36)' : 'rgba(56,189,248,0.22)';
-      ctx.beginPath(); ctx.arc(idx === 0 ? 165 : 95, 36, 26 + br * 22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(56,189,248,0.12)';
-      ctx.fillRect(0, (now * 0.04 + idx * 50) % c.height, c.width, 2);
+      const c = document.getElementById(cid); if (!c) return;
+      const ctx = c.getContext('2d'), br = getRoomBrightness(ROOMS[0]), lum = Math.floor(14 + br * 48);
+      const bg = ctx.createLinearGradient(0,0,0,c.height);
+      bg.addColorStop(0, `rgb(${lum},${lum+8},${lum+22})`); bg.addColorStop(1, `rgb(${Math.floor(lum*0.5)},${Math.floor(lum*0.6)},${Math.floor(lum*0.85)})`);
+      ctx.fillStyle = bg; ctx.fillRect(0,0,c.width,c.height);
+      ctx.fillStyle = `rgba(30,45,70,${0.75-br*0.2})`; ctx.fillRect(idx===0?42:145, 62, 136, 34);
+      ctx.fillStyle = br>0.2 ? 'rgba(251,191,36,0.36)' : 'rgba(56,189,248,0.22)';
+      ctx.beginPath(); ctx.arc(idx===0?165:95, 36, 26+br*22, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(56,189,248,0.12)'; ctx.fillRect(0, (now*0.04+idx*50)%c.height, c.width, 2);
       ctx.fillStyle = 'rgba(226,232,240,0.85)'; ctx.font = '600 10px monospace';
       ctx.fillText(`LOCAL RTSP • ${new Date().toLocaleTimeString()} • LIGHTS: ${Math.round(br*100)}%`, 8, c.height - 8);
     });
   }
 
   const ALEXA_COMMANDS = [
-    { label: '“Alexa, turn on Living Room”', run: () => { setRoomAll('living', 'on', 'alexa'); return 'OK! Turning on all 9 Living Room relays via ESP32-C3 #7.'; } },
+    { label: '“Alexa, turn on Living Room”', run: () => { setRoomAll('living', 'on', 'alexa'); return 'OK! Turning on all 9 Living Room relays via ESP32-C3 • Living.'; } },
     { label: '“Alexa, turn off Kitchen”',    run: () => { setRoomAll('kitchen', 'off', 'alexa'); return 'OK! Turning off Kitchen solid-state relays.'; } },
-    { label: '“Alexa, activate Cinema Mode”',run: () => { applyScene('cinema', 'alexa'); return 'Enjoy your movie! Keeping TV Back Light & LED profiles on.'; } },
+    { label: '“Alexa, activate Cinema Mode”',run: () => { applyScene('cinema', 'alexa'); return 'Enjoy your movie! Keeping TV Back Light & LED profiles glowing.'; } },
     { label: '“Alexa, Welcome Home”',        run: () => { applyScene('welcome', 'alexa'); return 'Welcome home! Lighting Living, Dining, Corridor & Kitchen.'; } },
     { label: '“Alexa, Good Night”',         run: () => { applyScene('night', 'alexa'); return 'Good night! Turning off house lights with soft Corridor LED.'; } },
-    { label: '“Alexa, turn on all lights”',  run: () => { applyScene('allOn', 'alexa'); return 'OK! Turning on all 41 solid-state relay channels.'; } }
+    { label: '“Alexa, turn on all lights”',  run: () => { applyScene('allOn', 'alexa'); return 'OK! Turning on all 41 solid-state relay channels across all 8 rooms.'; } }
   ];
 
   function triggerAlexaCommand(cmdObj) {
-    if (!serverOnline) {
-      lastAlexaMsg = '⚠️ Home Server is OFF — Alexa cannot reach ESP32, but your Manual Wall Switches (Defiter) still work 100%!';
-      renderDevicePanel(); return;
-    }
-    if (!internetOnline) {
-      lastAlexaMsg = '⚠️ Internet is OFFLINE — Alexa cloud voice is paused, while Phone, Wall Tablet, TV & Manual Wall Switches work 100% locally!';
-      renderDevicePanel(); return;
-    }
+    if (!serverOnline) { lastAlexaMsg = '⚠️ Home Server is OFF — click any 3D 🔘 Manual Wall Switch in the rooms!'; renderDevicePanel(); return; }
+    if (!internetOnline) { lastAlexaMsg = '⚠️ Internet is OFFLINE — Alexa cloud paused, while Phone, Wall Tablet, TV & Wall Switches work locally!'; renderDevicePanel(); return; }
     alexaSpeakingUntil = performance.now() + 2600;
     lastAlexaMsg = cmdObj.run();
     renderDevicePanel();
@@ -1928,16 +1904,11 @@
         <div style="font-size:13px;font-weight:700;">Amazon Alexa Voice Control</div>
         <div class="alexa-reply">${lastAlexaMsg}</div>
       </div>
-      ${ALEXA_COMMANDS.map((c, idx) => `
-        <button class="voice-cmd ${(internetOnline && serverOnline) ? '' : 'disabled'}" data-acmd="${idx}">
-          <span>${c.label}</span><span>▶</span>
-        </button>
-      `).join('')}
+      ${ALEXA_COMMANDS.map((c, idx) => `<button class="voice-cmd ${(internetOnline && serverOnline) ? '' : 'disabled'}" data-acmd="${idx}"><span>${c.label}</span><span>▶</span></button>`).join('')}
     `;
     deviceBody.querySelectorAll('[data-acmd]').forEach(b => b.onclick = () => triggerAlexaCommand(ALEXA_COMMANDS[Number(b.dataset.acmd)]));
   }
 
-  // NEW: Interactive ESP32-C3 Mini + Solid-State Relays + Manual Wall Switch (Defiter) Panel!
   function renderHardwareUI() {
     const { room, relay } = getSelectedRoomAndRelay();
     deviceBody.innerHTML = `
@@ -1945,24 +1916,16 @@
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="font-size:12.5px;font-weight:700;">🔌 ESP32-C3 + SSR + Wall Defiter</div>
-            <div style="font-size:9.5px;color:#8ea1c7;">2-Way Changeover Wiring (ديفيتير) — 100% Fail-Safe</div>
+            <div style="font-size:9.5px;color:#8ea1c7;">Click any 3D <b>SW</b> wall button in the rooms or below!</div>
           </div>
-          <button class="xs-btn ${serverOnline ? 'warn-btn' : 'ok-btn'}" id="hwToggleSrv">
-            ${serverOnline ? 'Test Server OFF' : 'Restore Server'}
-          </button>
+          <button class="xs-btn ${serverOnline ? 'warn-btn' : 'ok-btn'}" id="hwToggleSrv">${serverOnline ? 'Test Server OFF' : 'Restore Server'}</button>
         </div>
 
-        <div class="circuit-wrap">
-          <canvas id="circuitCanvas" width="356" height="192"></canvas>
-        </div>
+        <div class="circuit-wrap"><canvas id="circuitCanvas" width="356" height="192"></canvas></div>
 
         <div class="hw-btn-row">
           <button class="hw-action-btn manual" id="btnFlipWall">🔘 Flip Wall Switch (Defiter)</button>
           <button class="hw-action-btn esp" id="btnFlipEsp">⚡ Trigger ESP32-C3 SSR</button>
-        </div>
-
-        <div style="font-size:10px;color:#94a3b8;line-height:1.35;background:rgba(255,255,255,0.03);padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);">
-          <b style="color:#fde047;">Per-Room Distributed Architecture:</b> Each room has its own independent <b>ESP32-C3 Mini + Solid-State Relay (SSR)</b> wired in a <b>2-Way Defiter</b> circuit with its physical wall switch. All <b>8 room ESP32 nodes</b> connect over Local Wi-Fi to the central <b>Home Assistant Server</b>!
         </div>
 
         <div class="section-label" style="margin:2px 0 0;"><span>Manual Wall Switches (All 8 Rooms)</span><span>🔘 220V</span></div>
@@ -1979,99 +1942,84 @@
         <div class="section-label" style="margin:2px 0 0;"><span>Separate Room ESP32-C3 + SSR Nodes</span><span>8 / 8 Rooms</span></div>
         <div class="esp-node-grid">
           ${ROOMS.map(r => `
-            <div class="esp-node" data-espnode="${r.id}" style="cursor:pointer;${r.id === room.id ? 'border-color:#fb923c;background:rgba(234,88,12,0.14);' : ''}">
+            <div class="esp-node" data-espnode="${r.id}" style="${r.id === room.id ? 'border-color:#fb923c;background:rgba(234,88,12,0.16);' : ''}">
               <div class="esp-node-head">
                 <span style="color:#7dd3fc;">${r.icon} ${r.espModule.replace('ESP32-C3 • ', '')}</span>
                 <span style="color:${serverOnline ? '#4ade80' : '#f87171'};">${serverOnline ? '→ HA' : 'OFF'}</span>
               </div>
-              <div class="ssr-leds">
-                ${r.relays.map(x => `<span class="ssr-led ${x.on ? 'on' : ''}" title="${x.name} (${x.module})"></span>`).join('')}
-              </div>
+              <div class="ssr-leds">${r.relays.map(x => `<span class="ssr-led ${x.on ? 'on' : ''}" title="${x.name} (${x.module})"></span>`).join('')}</div>
             </div>
           `).join('')}
         </div>
       </div>
     `;
-
-    document.getElementById('hwToggleSrv').onclick = () => {
-      serverOnline = !serverOnline;
-      updateUI();
-    };
+    document.getElementById('hwToggleSrv').onclick = () => { serverOnline = !serverOnline; updateUI(); };
     document.getElementById('btnFlipWall').onclick = () => flipManualWallSwitch(room.id, relay.id);
     document.getElementById('btnFlipEsp').onclick = () => toggleRelay(room.id, relay.id, 'espBox');
     document.getElementById('circuitCanvas').onclick = (e) => {
       const rect = e.target.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      if (x < 0.45) flipManualWallSwitch(room.id, relay.id);
+      if ((e.clientX - rect.left) / rect.width < 0.45) flipManualWallSwitch(room.id, relay.id);
       else toggleRelay(room.id, relay.id, 'espBox');
     };
-    deviceBody.querySelectorAll('[data-wallroom]').forEach(b => {
-      b.onclick = () => {
-        selectedRoomId = b.dataset.wallroom;
-        selectedRelayId = ROOMS.find(x => x.id === selectedRoomId).relays[0].id;
-        flipManualWallSwitch(selectedRoomId);
-      };
-    });
-    deviceBody.querySelectorAll('[data-espnode]').forEach(card => {
-      card.onclick = () => {
-        selectedRoomId = card.dataset.espnode;
-        selectedRelayId = ROOMS.find(x => x.id === selectedRoomId).relays[0].id;
-        renderDevicePanel();
-      };
+    deviceBody.querySelectorAll('[data-wallroom]').forEach(b => b.onclick = () => flipManualWallSwitch(b.dataset.wallroom));
+    deviceBody.querySelectorAll('[data-espnode]').forEach(card => card.onclick = () => {
+      selectedRoomId = card.dataset.espnode;
+      selectedRelayId = ROOMS.find(x => x.id === selectedRoomId).relays[0].id;
+      renderDevicePanel();
     });
   }
 
   /* ============================================================================
-     9. 7-STEP AUTOMATED MARKETING CLIENT PRESENTATION MODE (EN / AR)
+     8. 7-STEP GUIDED CLIENT MARKETING PRESENTATION
      ============================================================================ */
   const DEMO_STEPS = [
     {
-      title: 'Step 1 / 7 — Complete Luxury 3D Smart Home System',
-      titleAr: 'الخطوة ١ / ٧ — منظومة المنزل الذكي المتكاملة',
-      text: '8 smart zones, 41 silent Solid-State Relay channels controlled by ESP32-C3 Mini modules, integrated with manual wall switches, Home Server, Phone, Tablet, TV, and Alexa.',
-      textAr: '٨ مناطق ذكية، ٤١ خط إضاءة بريليهات سوليد ستيت عبر ESP32-C3 ميني متكاملة مع مفاتيح الحائط اليدوية والسيرفر المحلي والهاتف والتابلت والتلفزيون وأليكسا.',
+      title: 'Step 1 / 7 — Photorealistic 3D Smart Home Overview',
+      titleAr: 'الخطوة ١ / ٧ — نظرة واقعية ثلاثية الأبعاد للمنزل الذكي',
+      text: '8 smart zones with realistic lighting, 41 silent Solid-State Relay channels, per-room ESP32-C3 Mini boxes, physical manual Defiter wall switches, Home Server, Phone, Tablet, TV & Alexa.',
+      textAr: '٨ مناطق ذكية بإضاءة واقعية، ٤١ خط ريليه سوليد ستيت، وحدة ESP32-C3 ميني ومفتاح حائط ديفيتير لكل غرفة متصلة بالسيرفر المركزي.',
       action: () => { serverOnline = true; internetOnline = true; setCameraPreset('overview'); autoOrbit = true; activeDeviceTab = 'phone'; applyScene('welcome', 'tablet'); }
     },
     {
-      title: 'Step 2 / 7 — Dedicated ESP32-C3 Mini + SSR Inside Every Room',
-      titleAr: 'الخطوة ٢ / ٧ — وحدة ESP32-C3 ميني + ريليه سوليد ستيت مستقلة لكل غرفة',
-      text: 'Every room has its own separate ESP32-C3 Mini + Solid-State Relay wired in 2-Way Defiter with that room’s manual wall switches — and all 8 room ESPs connect over Local Wi-Fi to the central Home Assistant Server!',
-      textAr: 'كل غرفة تحتوي على وحدة ESP32-C3 ميني وريليه سوليد ستيت مستقلة موصلة بالديفيتير مع مفاتيح الحائط، وجميع وحدات الغرف الـ ٨ تتصل لاسلكياً بالسيرفر المركزي Home Assistant.',
-      action: () => { autoOrbit = false; setCameraPreset('overview'); activeDeviceTab = 'hardware'; selectedRoomId = 'living'; selectedRelayId = 'lr_chand'; toggleRelay('living', 'lr_chand', 'espBox'); }
+      title: 'Step 2 / 7 — Physical Wall Switch (Defiter) + Per-Room ESP32-C3 Mini',
+      titleAr: 'الخطوة ٢ / ٧ — مفتاح الحائط الديفيتير + ESP32-C3 ميني لكل غرفة',
+      text: 'Zooming into the room wall: every room has its own glass Manual Wall Switch (SW) wired in 2-Way Defiter with its dedicated ESP32-C3 + Solid-State Relay box!',
+      textAr: 'كل غرفة مزودة بمفتاح حائط يدوي ديفيتير (SW) متصل مباشرة بوحدة ESP32-C3 وريليه سوليد ستيت مستقلة داخل نفس الغرفة.',
+      action: () => { autoOrbit = false; setCameraPreset('wallsw'); activeDeviceTab = 'hardware'; selectedRoomId = 'living'; selectedRelayId = 'lr_chand'; toggleRelay('living', 'lr_chand', 'espBox'); }
     },
     {
-      title: 'Step 3 / 7 — 100% Fail-Safe Proof (Even If Server & Wi-Fi Go OFF!)',
-      titleAr: 'الخطوة ٣ / ٧ — أمان ١٠٠٪ (حتى لو السيرفر أو الواي فاي انقطع!)',
-      text: 'Look! Even when the Home Server is powered OFF, flipping the Manual Wall Switch (Defiter) immediately controls the 220V room light — your family is NEVER stuck in the dark!',
-      textAr: 'شاهد! حتى عند فصل السيرفر المنزلي تماماً، مفتاح الحائط الديفيتير يتحكم مباشرة في الإضاءة بكفاءة ١٠٠٪ دون أي تعطل.',
+      title: 'Step 3 / 7 — 100% Fail-Safe Proof (Even When Server & Wi-Fi Are OFF!)',
+      titleAr: 'الخطوة ٣ / ٧ — أمان ١٠٠٪ (حتى لو السيرفر أو الواي فاي مطفأ!)',
+      text: 'With the Home Server powered OFF, pressing the physical Wall Switch (Defiter) still flips the 220V room light immediately — zero chance of being left in the dark!',
+      textAr: 'حتى عند فصل السيرفر المنزلي تماماً، مفتاح الحائط اليدوي الديفيتير يتحكم بالإضاءة فوراً بكفاءة ١٠٠٪.',
       action: () => { serverOnline = false; activeDeviceTab = 'hardware'; setCameraPreset('living'); flipManualWallSwitch('living', 'lr_chand'); }
     },
     {
-      title: 'Step 4 / 7 — Local Home Server (Zero Internet Required!)',
-      titleAr: 'الخطوة ٤ / ٧ — السيرفر المحلي يعمل بدون إنترنت وبسرعة ١٢ مللي ثانية',
-      text: 'With the Home Server running on your private local network, Phone, Wall Tablet, and Smart TV control every ESP32-C3 node instantaneously — even when internet is disconnected.',
-      textAr: 'السيرفر المحلي يتحكم بكل وحدات ESP32-C3 عبر الشبكة الداخلية للمنزل بسرعة فائقة وخصوصية تامة حتى عند انقطاع الإنترنت.',
+      title: 'Step 4 / 7 — Local Home Server + 8 Room ESP32-C3 Nodes (No Internet Needed)',
+      titleAr: 'الخطوة ٤ / ٧ — السيرفر المحلي + ٨ وحدات ESP32-C3 بدون الحاجة لإنترنت',
+      text: 'All 8 separate room ESP32-C3 boxes link over private Local Wi-Fi to the Home Assistant Server for instant 12ms control from your Phone — even offline!',
+      textAr: 'جميع وحدات ESP32-C3 الثمانية تتصل لاسلكياً بالسيرفر المحلي بسرعة ١٢ مللي ثانية من الهاتف حتى عند انقطاع الإنترنت.',
       action: () => { serverOnline = true; internetOnline = false; setCameraPreset('kitchen'); activeDeviceTab = 'phone'; selectedRoomId = 'kitchen'; setRoomAll('kitchen', 'on', 'phone'); }
     },
     {
-      title: 'Step 5 / 7 — Wall-Mounted Master Control Tablet',
-      titleAr: 'الخطوة ٥ / ٧ — تابلت الحائط للتحكم الشامل بالمنزل',
-      text: 'An always-on wall tablet lets everyone in the house control all 8 rooms, check active lights, and trigger full-home scenes with a single tap.',
-      textAr: 'تابلت مثبت على الحائط يتيح التحكم الكامل في جميع الغرف والأوضاع الذكية بلمسة واحدة.',
-      action: () => { setCameraPreset('hub'); activeDeviceTab = 'tablet'; applyScene('allOn', 'tablet'); }
+      title: 'Step 5 / 7 — Live Wall-Mounted Control Tablet',
+      titleAr: 'الخطوة ٥ / ٧ — تابلت الحائط للتحكم الشامل',
+      text: 'The wall-mounted tablet displays live lighting states for all 8 rooms so family and guests can control the whole house with one touch.',
+      textAr: 'تابلت الحائط يعرض حالة جميع الغرف الـ ٨ للتحكم الكامل بالمنزل بلمسة واحدة.',
+      action: () => { setCameraPreset('wallsw'); activeDeviceTab = 'tablet'; applyScene('allOn', 'tablet'); }
     },
     {
-      title: 'Step 6 / 7 — Smart TV Dashboard & Live Security Cameras',
-      titleAr: 'الخطوة ٦ / ٧ — شاشة التلفزيون الذكي وكاميرات المراقبة',
-      text: 'View CAM01 & CAM02 right on the Living Room Smart TV and activate Cinema Mode — dimming overhead chandeliers while keeping the TV Back Light & LED profiles glowing.',
-      textAr: 'متابعة كاميرات المراقبة مباشرة على التلفزيون وتفعيل وضع السينما لإضاءة خلفية التلفزيون وبروفايلات الليد.',
+      title: 'Step 6 / 7 — Living Room Smart TV & Cinema Mode',
+      titleAr: 'الخطوة ٦ / ٧ — التلفزيون الذكي والكاميرات ووضع السينما',
+      text: 'Monitor CAM01 & CAM02 right on the 4K Smart TV and trigger Cinema Mode — dimming overhead chandeliers while keeping the TV Back Light & LED profiles glowing.',
+      textAr: 'متابعة كاميرات المراقبة على التلفزيون وتفعيل وضع السينما لإضاءة خلفية التلفزيون وبروفايلات الليد.',
       action: () => { setCameraPreset('living'); activeDeviceTab = 'tv'; applyScene('cinema', 'tv'); }
     },
     {
-      title: 'Step 7 / 7 — Hands-Free Amazon Alexa Voice Control',
+      title: 'Step 7 / 7 — Seamless Amazon Alexa Voice Control',
       titleAr: 'الخطوة ٧ / ٧ — التحكم الصوتي المتكامل مع أليكسا',
-      text: 'Integrated seamlessly with Alexa! Say “Alexa, Welcome Home” or “Alexa, Good Night” and watch the Home Server trigger every ESP32-C3 Solid-State Relay across the home.',
-      textAr: 'تحكم صوتي كامل عبر أليكسا لتشغيل الأوضاع الذكية وإضاءات الغرف بالأوامر الصوتية.',
+      text: 'Say “Alexa, Welcome Home” and watch the Home Server command every room’s ESP32-C3 Solid-State Relay across the home!',
+      textAr: 'تحكم صوتي كامل عبر أليكسا لتشغيل الأوضاع الذكية في جميع الغرف.',
       action: () => { internetOnline = true; serverOnline = true; setCameraPreset('overview'); autoOrbit = true; activeDeviceTab = 'alexa'; triggerAlexaCommand(ALEXA_COMMANDS[3]); }
     }
   ];
@@ -2082,10 +2030,8 @@
     step.action();
     document.getElementById('captionTitle').textContent = lang === 'ar' ? step.titleAr : step.title;
     document.getElementById('captionText').textContent = lang === 'ar' ? step.textAr : step.text;
-    renderDemoNav();
-    updateUI();
+    renderDemoNav(); updateUI();
   }
-
   function renderDemoNav() {
     const el = document.getElementById('demoStepBtns');
     if (!demoRunning) { el.innerHTML = ''; return; }
@@ -2093,21 +2039,14 @@
     document.getElementById('prevStep').onclick = () => { resetDemoTimer(); runDemoStep(demoStepIdx - 1); };
     document.getElementById('nextStep').onclick = () => { resetDemoTimer(); runDemoStep(demoStepIdx + 1); };
   }
-  function resetDemoTimer() {
-    if (demoTimer) clearInterval(demoTimer);
-    demoTimer = setInterval(() => { if (demoRunning) runDemoStep(demoStepIdx + 1); }, 6800);
-  }
+  function resetDemoTimer() { if (demoTimer) clearInterval(demoTimer); demoTimer = setInterval(() => { if (demoRunning) runDemoStep(demoStepIdx + 1); }, 6800); }
   function toggleDemo() {
     demoRunning = !demoRunning;
     const btn = document.getElementById('btnDemo');
     btn.classList.toggle('running', demoRunning);
-    if (demoRunning) {
-      btn.innerHTML = `■ <span>${t('stopDemo')}</span>`;
-      runDemoStep(0);
-      resetDemoTimer();
-    } else {
-      if (demoTimer) clearInterval(demoTimer);
-      autoOrbit = false;
+    if (demoRunning) { btn.innerHTML = `■ <span>${t('stopDemo')}</span>`; runDemoStep(0); resetDemoTimer(); }
+    else {
+      if (demoTimer) clearInterval(demoTimer); autoOrbit = false;
       btn.innerHTML = `▶ <span>${t('startDemo')}</span>`;
       document.getElementById('captionTitle').textContent = t('defaultCaptionTitle');
       document.getElementById('captionText').textContent = t('defaultCaptionText');
@@ -2116,14 +2055,12 @@
   }
 
   /* ============================================================================
-     10. GLOBAL UI SYNC
+     9. GLOBAL UI SYNC
      ============================================================================ */
   function updateUI() {
     let total = 0, active = 0;
     ROOMS.forEach(r => { total += r.relays.length; active += r.relays.filter(x => x.on).length; });
     document.getElementById('statActiveLights').textContent = `${active} / ${total}`;
-
-    // Server status
     document.getElementById('srvDot').classList.toggle('off', !serverOnline);
     document.getElementById('srvLabel').textContent = serverOnline ? t('srvOnline') : t('srvOffline');
     document.getElementById('btnServer').className = 'pill-btn ' + (serverOnline ? 'active' : 'warn');
@@ -2133,24 +2070,18 @@
     const stEsp = document.getElementById('statEsp');
     stEsp.textContent = serverOnline ? '8 Nodes → HA' : 'Standby (Manual OK)';
     stEsp.className = 'stat-val ' + (serverOnline ? 'green' : 'warm');
-
-    // Internet & Alexa status
     document.getElementById('netDot').classList.toggle('off', !internetOnline);
     document.getElementById('netLabel').textContent = internetOnline ? t('netOnline') : t('netOffline');
     const stAlx = document.getElementById('statAlexa');
     const alxOk = internetOnline && serverOnline;
     stAlx.textContent = alxOk ? t('connected') : t('cloudPaused');
     stAlx.className = 'stat-val ' + (alxOk ? 'green' : 'red');
-
     renderDevicePanel();
   }
 
   function applyLanguage() {
     document.body.classList.toggle('rtl', lang === 'ar');
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      const k = el.getAttribute('data-i18n');
-      if (I18N[lang][k]) el.textContent = I18N[lang][k];
-    });
+    document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (I18N[lang][k]) el.textContent = I18N[lang][k]; });
     document.getElementById('dayNightLabel').textContent = isDayMode ? t('dayMode') : t('nightMode');
     if (!demoRunning) {
       document.getElementById('captionTitle').textContent = t('defaultCaptionTitle');
@@ -2167,9 +2098,9 @@
   document.getElementById('btnServer').onclick = () => { serverOnline = !serverOnline; updateUI(); };
   document.getElementById('btnNet').onclick = () => { internetOnline = !internetOnline; updateUI(); };
   document.getElementById('btnSignals').onclick = (e) => { showSignals = !showSignals; e.currentTarget.classList.toggle('active', showSignals); };
+  document.getElementById('btnLabels').onclick = (e) => { showLabels = !showLabels; e.currentTarget.classList.toggle('active', showLabels); };
   document.getElementById('btnDayNight').onclick = (e) => {
-    isDayMode = !isDayMode;
-    document.getElementById('dayNightLabel').textContent = isDayMode ? t('dayMode') : t('nightMode');
+    isDayMode = !isDayMode; document.getElementById('dayNightLabel').textContent = isDayMode ? t('dayMode') : t('nightMode');
     e.currentTarget.classList.toggle('active', isDayMode);
   };
   document.getElementById('btnLang').onclick = () => { lang = lang === 'en' ? 'ar' : 'en'; applyLanguage(); };
@@ -2180,11 +2111,12 @@
     b.onclick = () => {
       activeDeviceTab = b.dataset.dev;
       if (activeDeviceTab === 'tv') setCameraPreset('living');
-      else if (activeDeviceTab === 'tablet' || activeDeviceTab === 'hardware') setCameraPreset('hub');
+      else if (activeDeviceTab === 'tablet' || activeDeviceTab === 'hardware') setCameraPreset('wallsw');
       renderDevicePanel();
     };
   });
 
+  updateDynamicScreenTextures();
   updateUI();
   requestAnimationFrame(frame);
 })();
